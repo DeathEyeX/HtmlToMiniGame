@@ -36,5 +36,13 @@
   "war-outpost": {
     "entry": "src/game/apps/war-outpost/main.ts",
     "packagedResources": "war-outpost/packaged"
+  },
+  "sky-village": {
+    "entry": "src/game/apps/sky-village/main.ts",
+    "packagedResources": "sky-village/packaged"
+  },
+  "cloud-village": {
+    "entry": "src/game/apps/cloud-village/main.ts",
+    "packagedResources": "cloud-village/packaged"
   }
 }

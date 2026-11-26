@@ -1,0 +1,120 @@
+TAP version 13
+# [CloudVillage] 瀛樻。鎹熷潖锛屽洖钀介粯璁ゅ€?SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+#     at JSON.parse (<anonymous>)
+#     at Object.loadRecords (eval at load (D:\\Project\\Web\\ThreeJsTest\\HtmlToMiniGame\\tests\\cloud-village.test.cjs:8:3), <anonymous>:58:25)
+#     at TestContext.<anonymous> (D:\\Project\\Web\\ThreeJsTest\\HtmlToMiniGame\\tests\\cloud-village.test.cjs:218:27)
+#     at Test.runInAsyncScope (node:async_hooks:214:14)
+#     at Test.run (node:internal/test_runner/test:1047:25)
+#     at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+#     at Test.postRun (node:internal/test_runner/test:1173:19)
+#     at Test.run (node:internal/test_runner/test:1101:12)
+#     at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+#     at async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+# Subtest: house progression follows the six stages from the reference sheet
+ok 1 - house progression follows the six stages from the reference sheet
+  ---
+  duration_ms: 2.1066
+  type: 'test'
+  ...
+# Subtest: drop verdict runs perfect to miss against the鎵挎帴闈?half width
+ok 2 - drop verdict runs perfect to miss against the鎵挎帴闈?half width
+  ---
+  duration_ms: 0.1693
+  type: 'test'
+  ...
+# Subtest: perfect combos escalate and the reference PERFECT 脳4 awards +800
+ok 3 - perfect combos escalate and the reference PERFECT 脳4 awards +800
+  ---
+  duration_ms: 0.2192
+  type: 'test'
+  ...
+# Subtest: stability moves with judgment and clamps to the ten-segment range
+ok 4 - stability moves with judgment and clamps to the ten-segment range
+  ---
+  duration_ms: 0.1008
+  type: 'test'
+  ...
+# Subtest: geometric margin reads the weakest support and collapses a one-sided tower
+not ok 5 - geometric margin reads the weakest support and collapses a one-sided tower
+  ---
+  duration_ms: 0.5493
+  type: 'test'
+  location: 'D:\\Project\\Web\\ThreeJsTest\\HtmlToMiniGame\\tests\\cloud-village.test.cjs:60:1'
+  failureType: 'testCodeFailure'
+  error: '0.8823529411764706'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (D:\Project\Web\ThreeJsTest\HtmlToMiniGame\tests\cloud-village.test.cjs:63:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: menu shows a six-stage demo tower and blocks release
+not ok 6 - menu shows a six-stage demo tower and blocks release
+  ---
+  duration_ms: 0.8829
+  type: 'test'
+  location: 'D:\\Project\\Web\\ThreeJsTest\\HtmlToMiniGame\\tests\\cloud-village.test.cjs:91:1'
+  failureType: 'testCodeFailure'
+  error: '鑿滃崟鍚屾牱鐢诲嚭棰勫垽寮х嚎'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (D:\Project\Web\ThreeJsTest\HtmlToMiniGame\tests\cloud-village.test.cjs:101:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: aligned releases stack floors, raise combo and walk the stage ladder
+ok 7 - aligned releases stack floors, raise combo and walk the stage ladder
+  ---
+  duration_ms: 5.044
+  type: 'test'
+  ...
+# Subtest: a wild release slides off without stacking and resets the combo
+ok 8 - a wild release slides off without stacking and resets the combo
+  ---
+  duration_ms: 0.6762
+  type: 'test'
+  ...
+# Subtest: pause freezes the pendulum and blocks release
+ok 9 - pause freezes the pendulum and blocks release
+  ---
+  duration_ms: 0.589
+  type: 'test'
+  ...
+# Subtest: persistent one-sided offsets collapse into the result screen
+ok 10 - persistent one-sided offsets collapse into the result screen
+  ---
+  duration_ms: 2.142
+  type: 'test'
+  ...
+# Subtest: records survive a reload and corrupt storage falls back to defaults
+ok 11 - records survive a reload and corrupt storage falls back to defaults
+  ---
+  duration_ms: 5.0207
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 9
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 170.948

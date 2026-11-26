@@ -12,6 +12,8 @@
 | `nohara-house`、野原家、卡通房屋、房间切换、拖动旋转、小新模型、中文图集 | [野原家的小屋](nohara-house.md) |
 | `cyber-beast`、霓虹异骸、裂隙猎犬、低模、原地踏步、旋转展台 | [赛博生物展厅](cyber-beast.md) |
 | `war-outpost`、前线前哨站、HTML 原型、视角预设、程序贴图 | [前线前哨站](war-outpost.md) |
+| `sky-village`、云端筑村、堆叠小屋、钟摆吊装、重心坍塌、平台补建 | [云端筑村](sky-village.md) |
+| `cloud-village`、云端筑村重建、六阶进化、摆动预判、稳定度十格、重心余量坍塌 | [云端筑村重建版](cloud-village.md) |
 | `startGame`、`touchcancel`、OrbitControls、阴影和渲染钩子 | [共享场景运行时](framework.md#共享场景运行时) |
 | `packagedResources`、`runtimeResources`、`--runtime-url`、GLB 外部贴图 | [主包与运行时资源](framework.md#主包与运行时资源) |
 | `dev:web`、浏览器联调、网页和微信构建隔离 | [单 App 网页联调](framework.md#单-app-网页联调) |
