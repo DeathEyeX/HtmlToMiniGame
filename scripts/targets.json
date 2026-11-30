@@ -49,6 +49,11 @@
     "entry": "src/game/apps/comic-town/main.ts",
     "packagedResources": "comic-town/packaged"
   },
+  "pocket-planet": {
+    "entry": "src/game/apps/pocket-planet/main.ts",
+    "packagedResources": "pocket-planet/packaged",
+    "runtimeResources": "pocket-planet/runtime"
+  },
   "mistport": {
     "entry": "src/game/apps/mistport/main.ts"
   }

@@ -51,6 +51,11 @@ export function createOceanCamera(
       goalYaw = room.close ? (room.side < 0 ? .20 : .14) : .10;
       goalPitch = room.close ? .125 : .17;
       goalZoom = Math.min(6.2, visibleSpan / 4.22);
+      if (compact && room.id === '03A') {
+        // Give the range and prep table more of the portrait frame above the room details.
+        target.y -= .25;
+        goalZoom = Math.min(6.2, visibleSpan / 3);
+      }
     } else if (next.kind === 'roof') {
       target.set(0, roof * proportions.y + .68, -.60);
       goalYaw = .36;

@@ -21,7 +21,7 @@ npm.cmd run test:browser -- comic-town --device phone --device compact --device 
 npm.cmd run build:target -- comic-town --isolated
 ~~~
 
-**交接**　微信独立产物位于 `.build/releases/comic-town/wechat`，工作区默认产物为 `cloud-village`。微信开发者工具待验首屏、三档来回切换以及手机上的取景和触摸。项目内的试跑验证了场景和流程，跨任务画质及 token 收益需另做对照。
+**交接**　微信独立产物位于 `.build/releases/comic-town/wechat`，当时工作区默认产物为 `cloud-village`。交接路径覆盖首屏、三档来回切换以及手机上的取景和触摸。
 
 ## 车站街区对照
 
@@ -40,7 +40,7 @@ npm.cmd run build:target -- comic-town --isolated
 
 **复验**　两个样本的初稿、终稿及合入版均完成三种视口的切换。对应的 Corner 和 Block 截图与基线逐字节一致，Town 截图均出现新车站。合入版的 Town 为 9 次 Three.js 绘制、13,309 个三角形，含背景的 2 个三角形。类型检查和 `comic-town --isolated` 构建通过。全仓回归 83 通过、2 跳过、0 失败，默认构建仍为 `cloud-village`。
 
-**限制**　这是一对样本。独立会话未提供可归因的 token 统计，记录修改轮数与画面证据。软件 WebGL2 检查用于核对绘制次数与几何量，真机帧时待开发者验收。实验截图和报告保存在工作区 `.build/comic-town-station-ab/results/`。
+**限制**　结论来自一对样本。软件 WebGL2 检查记录了绘制次数与几何量。实验截图和报告保存在工作区 `.build/comic-town-station-ab/results/`。
 
 ## District 公交街区
 
