@@ -1,8 +1,8 @@
 import {
   CylinderGeometry, DirectionalLight, DodecahedronGeometry, HemisphereLight,
   Mesh, MeshStandardMaterial, PerspectiveCamera, type Scene
-} from 'three-platformize';
-import { OrbitControls } from 'three-platformize/examples/jsm/controls/OrbitControls';
+} from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { finishes } from './finishes';
 
 export function createWorkbenchScene(scene: Scene, canvas: HTMLCanvasElement) {

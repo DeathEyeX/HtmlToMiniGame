@@ -2,7 +2,7 @@
 
 简体中文 · [English](README.en.md)
 
-HtmlToMiniGame 是一套将交互式 Web 原型移植到微信小游戏的 TypeScript 工程。Three.js（`three-platformize`）负责 3D 场景，PixiJS 负责 HUD。共享运行时管理 Canvas、WebGL 上下文、帧循环和输入分流。每个应用都可以独立在浏览器预览或构建为微信小游戏。
+HtmlToMiniGame 是一套将交互式 Web 原型移植到微信小游戏的 TypeScript 工程。Three.js 负责 3D 场景，PixiJS 负责 HUD，`three-platformize` 提供微信平台适配。共享运行时管理 Canvas、WebGL2 上下文、帧循环和输入分流。每个应用都可以独立在浏览器预览或构建为微信小游戏。
 
 ## 快速开始
 
@@ -67,7 +67,7 @@ npm run build:target -- showcase
 | [`media/`](media/) | HUD 图集、模型、贴图和其他源素材 |
 | [`scripts/targets.json`](scripts/targets.json) | 目标入口、WebGL 模式和素材声明 |
 
-新增应用时，在 `src/game/apps/<app-id>/main.ts` 调用 `startGame` 装配场景和 HUD，并在 `scripts/targets.json` 注册同名目标。默认使用 WebGL1，可通过目标的 `renderer` 字段选择 WebGL2。 [新增应用与素材](docs/ARCHITECTURE_AND_USAGE.md#5-新增应用和素材)
+新增应用时，在 `src/game/apps/<app-id>/main.ts` 调用 `startGame` 装配场景和 HUD，并在 `scripts/targets.json` 注册同名目标。运行设备须支持 WebGL2。 [新增应用与素材](docs/ARCHITECTURE_AND_USAGE.md#5-新增应用和素材)
 
 `packagedResources` 随微信主包提供，`runtimeResources` 默认进入微信资源分包。以 `ocean-shelter` 为例，也可以将 `media/ocean-shelter/runtime/` 的内容按原目录结构部署到资源服务，再构建远程资源版。将示例地址替换为自己的资源目录 URL。 [运行时资源配置](docs/ARCHITECTURE_AND_USAGE.md#运行时资源)
 

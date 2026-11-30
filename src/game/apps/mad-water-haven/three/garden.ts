@@ -1,4 +1,4 @@
-import * as THREE from 'three-platformize';
+import * as THREE from 'three';
 import { child, rotated, type Kit, type Tools } from './kit';
 import { blue, cream, green, iron, random, rope, timber, wood } from './palette';
 import { hose } from './pipes';
@@ -111,7 +111,7 @@ export function buildGarden(kit: Kit, root: THREE.Group): Motion[] {
   }
   const glass = new THREE.PlaneGeometry(3.1, .78);
   const glassMaterial = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(0xb9e5ca).convertSRGBToLinear(), roughness: .26, transparent: true,
+    color: new THREE.Color(0xb9e5ca), roughness: .26, transparent: true,
     opacity: .33, side: THREE.DoubleSide, depthWrite: false
   });
   const sheet = new THREE.Mesh(glass, glassMaterial);

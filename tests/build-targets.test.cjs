@@ -29,7 +29,7 @@ test('each target bundles one application and only its selected modules and pack
   ]);
   const modelTargets = new Set(['model-viewer', 'showcase-model', 'webgl2-model']);
   const atlasTargets = new Set(['showcase', 'showcase-model', 'pixi-ui', 'workbench', 'color-match']);
-  for (const [name, { entry, renderer = 'webgl1', assets = [] }] of Object.entries(targets)) {
+  for (const [name, { entry, assets = [] }] of Object.entries(targets)) {
     const { metafile } = compileTarget(name);
     const { entryPoint, inputs } = metafile.outputs['dist/game.bundle.js'];
     assert.equal(entryPoint, entry, name);
@@ -47,7 +47,9 @@ test('each target bundles one application and only its selected modules and pack
     assert.equal(packaged.includes('ocean-shelter/models/galley/range-0.png'), ocean, name);
     assert.equal(packaged.includes('packaged/ocean-shelter/ui/ui-glyphs.png'), ocean, name);
     assert.equal(packaged.includes('ocean-shelter/environment/overcast-hdr.bin'), ocean, name);
-    assert.equal(Object.hasOwn(inputs, webgl2Renderer), renderer === 'webgl2', name);
+    assert(Object.hasOwn(inputs, webgl2Renderer), name);
+    assert(Object.keys(inputs).some(file => /^node_modules\/three\//.test(file)), name);
+    assert(!Object.keys(inputs).some(file => /^node_modules\/three-platformize\/build\//.test(file)), name);
 
     if (!shippedTargets.has(name)) continue;
     assert.deepEqual(packaged, assets, name);
@@ -74,20 +76,19 @@ test('a remote runtime source keeps only the app bootstrap resources in the pack
   assert.throws(() => compileTarget('controls', url), /未声明运行时资源/);
 });
 
-test('an application opts into WebGL2 from its target settings alone', () => {
+test('renderer selections are rejected now that the targets share WebGL2', () => {
   const original = targets.showcase;
   try {
-    targets.showcase = { ...original, renderer: 'webgl2' };
     const { metafile } = compileTarget('showcase');
     const { entryPoint, inputs } = metafile.outputs['dist/game.bundle.js'];
     assert.equal(entryPoint, original.entry);
     assert(Object.hasOwn(inputs, webgl2Renderer));
     assert(!Object.hasOwn(inputs, 'src/framework/assets/model/draco/draco_decoder.js'));
 
-    targets.showcase = { ...original, renderer: 'typo' };
-    assert.throws(() => compileTarget('showcase'), /renderer 必须为/);
-    targets.showcase = { ...original, webgl2: true };
-    assert.throws(() => compileTarget('showcase'), /请使用 renderer/);
+    for (const obsolete of [{ renderer: 'webgl1' }, { renderer: 'webgl2' }, { webgl2: true }]) {
+      targets.showcase = { ...original, ...obsolete };
+      assert.throws(() => compileTarget('showcase'), /请删除旧的 renderer 或 webgl2 配置/);
+    }
   } finally {
     targets.showcase = original;
   }

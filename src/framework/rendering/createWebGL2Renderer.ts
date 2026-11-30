@@ -1,4 +1,4 @@
-import { WebGLRenderer } from 'three-platformize';
+import { REVISION, WebGLRenderer } from 'three';
 
 function compileShader(gl: WebGL2RenderingContext, type: number, source: string) {
   const shader = gl.createShader(type);
@@ -60,22 +60,6 @@ function verifyDraw(gl: WebGL2RenderingContext) {
   }
 }
 
-function exposeContextType(context: WebGL2RenderingContext) {
-  const native = globalThis.WebGL2RenderingContext;
-  if (typeof native === 'function' && context instanceof native) return;
-
-  // Three r133 uses instanceof, while the native WeChat object can lack the browser constructor.
-  Object.defineProperty(globalThis, 'WebGL2RenderingContext', {
-    configurable: true,
-    value: class {
-      static [Symbol.hasInstance](value: unknown) {
-        return value === context || (typeof native === 'function' && value instanceof native);
-      }
-    }
-  });
-  console.log('[WebGL2] Three context type bridge installed');
-}
-
 export function createWebGL2Renderer(canvas: HTMLCanvasElement) {
   const { platform, system, model, SDKVersion, version } = wx.getSystemInfoSync();
   console.log('[WebGL2] Environment', { platform, system, model, SDKVersion, version });
@@ -90,12 +74,11 @@ export function createWebGL2Renderer(canvas: HTMLCanvasElement) {
     stencil: context.getContextAttributes()?.stencil
   });
   verifyDraw(context);
-  exposeContextType(context);
-
-  const renderer = new WebGLRenderer({ canvas, context: context as unknown as WebGLRenderingContext, ...attributes });
-  if (!renderer.capabilities.isWebGL2 || renderer.getContext() !== context) {
+  // Three.js 接收已探测的原生上下文，Pixi 同样使用这个对象。
+  const renderer = new WebGLRenderer({ canvas, context, ...attributes });
+  if (renderer.getContext() !== context) {
     throw new Error('Three did not adopt the verified WebGL2 context');
   }
-  console.log('[WebGL2] Three WebGL version', 2);
-  return renderer;
+  console.log('[WebGL2] Three.js revision', REVISION);
+  return { renderer, context };
 }

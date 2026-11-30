@@ -1,11 +1,11 @@
-import * as THREE from 'three-platformize';
+import * as THREE from 'three';
 import type { Position } from '../content';
 
 type Shape = 'box' | 'round' | 'orb';
 type Finish = 'plain' | 'grain' | 'paint';
 
 export function swatch(color: number) {
-  return new THREE.Color(color).convertSRGBToLinear();
+  return new THREE.Color(color);
 }
 
 export function createRandom(seed: number) {

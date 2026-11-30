@@ -1,5 +1,6 @@
-import { BufferGeometry, Material, Mesh, Texture } from 'three-platformize';
-import { GLTFLoader, type GLTF } from 'three-platformize/examples/jsm/loaders/GLTFLoader';
+import { BufferGeometry, Material, Mesh, Texture } from 'three';
+import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import { createRuntimeGLTFLoader } from './createRuntimeGLTFLoader';
 import { WechatDracoLoader } from './draco/WechatDracoLoader.js';
 import type { ModelLoadAttempt } from './ModelLoadAttempt';
 import { loadRemoteGLB } from './WechatAssetLoader.js';
@@ -46,7 +47,9 @@ export function collectModelAssets(gltf: GLTF) {
   };
 }
 
-export function parseModelGLB(buffer: ArrayBuffer, attempt: ModelLoadAttempt) {
+export function parseModelGLB(buffer: ArrayBuffer, attempt: ModelLoadAttempt, options: {
+  path?: string; readBuffer?: (uri: string) => Promise<ArrayBuffer>;
+} = {}) {
   return new Promise<GLTF>((resolve, reject) => {
     attempt.check();
     let abandoned = false;
@@ -56,12 +59,12 @@ export function parseModelGLB(buffer: ArrayBuffer, attempt: ModelLoadAttempt) {
       reject(error);
     };
     const unsubscribe = attempt.onCancel(fail);
-    const loader = new GLTFLoader();
-    // This loader uses preload and the geometry callback. Its declaration targets the browser Draco loader.
-    const draco = new WechatDracoLoader(fail);
-    loader.setDRACOLoader(draco as unknown as Parameters<GLTFLoader['setDRACOLoader']>[0]);
+    const loader = createRuntimeGLTFLoader(options.readBuffer);
+    // GLTFLoader expects the browser Draco class. The mini-game decoder runs without a Worker.
+    const draco = new WechatDracoLoader();
+    loader.setDRACOLoader(draco as unknown as Parameters<typeof loader.setDRACOLoader>[0]);
     try {
-      loader.parse(buffer, '', (gltf) => {
+      loader.parse(buffer, options.path ?? '', (gltf) => {
         unsubscribe();
         if (abandoned) collectModelAssets(gltf).dispose();
         else resolve(gltf);
@@ -93,7 +96,7 @@ export async function loadModelGLB(asset: ModelAsset, attempt: ModelLoadAttempt,
   });
   const parseStart = Date.now();
   try {
-    const gltf = await parseModelGLB(resource.buffer, attempt);
+    const gltf = await parseModelGLB(resource.buffer, attempt, resource);
     console.log('[ThreeDraco] GLB parsed', {
       animations: gltf.animations.length, elapsedMs: Date.now() - parseStart
     });

@@ -1,4 +1,4 @@
-import * as THREE from 'three-platformize';
+import * as THREE from 'three';
 import { buildShelter } from './shelter';
 import type { DriftGame } from '../game';
 import type { DriftLayout } from '../layout';
@@ -52,7 +52,7 @@ function buildPlayer(scene: THREE.Scene) {
   const sprite = new THREE.Group()
   const geometry = new THREE.BoxGeometry()
   function part(parent: THREE.Group, x: number, y: number, z: number, w: number, h: number, d: number, color: string) {
-    const mesh = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ color: new THREE.Color(color).convertSRGBToLinear() }))
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ color: new THREE.Color(color) }))
     mesh.position.set(x, y, z)
     mesh.scale.set(w, h, d)
     parent.add(mesh)
@@ -90,8 +90,8 @@ export function createDriftWorld(output: THREE.Scene, renderer: THREE.WebGLRende
   const view = new THREE.OrthographicCamera(-17, 17, 8, -8, 0.1, 240)
   view.position.set(12, 15.2, 37)
   view.lookAt(0, 4.26, 0)
-  scene.add(new THREE.HemisphereLight(new THREE.Color('#c8ded6').convertSRGBToLinear(), new THREE.Color('#72755a').convertSRGBToLinear(), 2.11))
-  const sun = new THREE.DirectionalLight(new THREE.Color('#ffe5bd').convertSRGBToLinear(), 2.0)
+  scene.add(new THREE.HemisphereLight(new THREE.Color('#c8ded6'), new THREE.Color('#72755a'), 2.11))
+  const sun = new THREE.DirectionalLight(new THREE.Color('#ffe5bd'), 2.0)
   sun.position.set(-10, 22, 13)
   sun.castShadow = true
   sun.shadow.mapSize.set(1024, 1024)
@@ -133,7 +133,7 @@ export function createDriftWorld(output: THREE.Scene, renderer: THREE.WebGLRende
   // Three.js 先把场景画进低分辨率纹理。框架的上屏帧只放大该纹理，Pixi HUD 仍按设备分辨率绘制。
   const target = new THREE.WebGLRenderTarget(1, 1, {
     minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false,
-    stencilBuffer: false, encoding: THREE.sRGBEncoding
+    stencilBuffer: false, colorSpace: THREE.SRGBColorSpace
   });
   const quadGeometry = new THREE.PlaneGeometry(2, 2);
   const quadMaterial = new THREE.ShaderMaterial({
@@ -206,7 +206,7 @@ export function createDriftWorld(output: THREE.Scene, renderer: THREE.WebGLRende
       arms[i].rotation.x = -legs[i].rotation.x * .63;
     }
     beacon.visible = radio ? Math.sin(time * 7) > -.3 : Math.sin(time * 2) > .65;
-    beacon.material.color.set(radio ? '#ffeea0' : '#db6b40').convertSRGBToLinear();
+    beacon.material.color.set(radio ? '#ffeea0' : '#db6b40');
     uniforms.time.value = time;
 
     // 上一帧结束于 Pixi，离屏渲染前重置共享上下文状态；框架随后负责合成上屏。
@@ -237,7 +237,7 @@ export function createDriftWorld(output: THREE.Scene, renderer: THREE.WebGLRende
 
   return {
     camera, fit, marker, update, dispose,
-    renderSettings: { outputEncoding: THREE.sRGBEncoding, physicallyCorrectLights: true },
+    renderSettings: { outputColorSpace: THREE.SRGBColorSpace },
     // 庇护所的阴影只生成一次，随角色移动的脚下阴影使用轻量网格。
     shadowSettings: { enabled: true, type: THREE.PCFShadowMap, autoUpdate: false, needsUpdate: true }
   };

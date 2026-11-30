@@ -10,7 +10,7 @@ const { outputFiles: [bundle] } = buildSync({
   },
   bundle: true,
   format: 'cjs',
-  external: ['three-platformize'],
+  external: ['three'],
   write: false
 });
 const output = { exports: {} };

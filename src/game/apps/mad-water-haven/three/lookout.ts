@@ -1,4 +1,4 @@
-import type * as THREE from 'three-platformize';
+import type * as THREE from 'three';
 import { child, type Kit } from './kit';
 import { cream, iron, teal, timber, wood } from './palette';
 import { canopy, cloth, crate, lamp, planks, railing, type Motion } from './props';

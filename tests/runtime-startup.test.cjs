@@ -8,7 +8,7 @@ const { outputFiles: [bundle] } = buildSync({
   bundle: true,
   format: 'cjs',
   target: 'es2019',
-  external: ['three-platformize', '../platform/WechatPlatform', '../ui/loadHud'],
+  external: ['three', '../platform/WechatPlatform', '../rendering/createWebGL2Renderer', '../ui/loadHud'],
   write: false
 });
 
@@ -22,10 +22,9 @@ test('the shared runtime resumes and switches scenes within a single frame loop'
   const disposed = [];
   let renderedCamera;
   const canvas = {};
-  const gl = { getParameter: () => 'WebGL 1.0' };
+  const gl = { NO_ERROR: 0, getError: () => 0, getParameter: () => 'WebGL 2.0' };
   const renderer = {
-    capabilities: { isWebGL2: false },
-    outputEncoding: 1,
+    outputColorSpace: 'srgb',
     toneMapping: 0,
     toneMappingExposure: 1,
     setPixelRatio(ratio) { assert.equal(ratio, 2); },
@@ -44,18 +43,21 @@ test('the shared runtime resumes and switches scenes within a single frame loop'
     render() { draws.push('pixi'); }
   };
   const modules = {
-    'three-platformize': {
+    'three': {
       Color: class {},
-      Scene: class {},
-      PLATFORM: { set() {} },
-      WebGL1Renderer: class { constructor(options) { assert.equal(options.canvas, canvas); return renderer; } }
+      Scene: class {}
     },
     '../platform/WechatPlatform': { WechatPlatform: class {} },
+    '../rendering/createWebGL2Renderer': {
+      createWebGL2Renderer(actualCanvas) {
+        assert.equal(actualCanvas, canvas);
+        return { renderer, context: gl };
+      }
+    },
     '../ui/loadHud': {
-      loadHud(actualCanvas, context, _width, _height, _resolution, _view, version) {
+      loadHud(actualCanvas, context) {
         assert.equal(actualCanvas, canvas);
         assert.equal(context, gl);
-        assert.equal(version, 1);
         return hudStarted;
       }
     }
@@ -90,7 +92,7 @@ test('the shared runtime resumes and switches scenes within a single frame loop'
     dispose() { disposed.push(`${id} resources`); }
   });
   const started = output.exports.startGame(() => makeScene('home'), {
-    tag: '[Test]', hudReadyMessage: 'Ready', showHudErrorModal: false
+    tag: '[Test]', hudReadyMessage: 'Ready'
   });
   await Promise.resolve();
   draw(0);
@@ -99,7 +101,7 @@ test('the shared runtime resumes and switches scenes within a single frame loop'
   finishHud(hud);
   const game = await started;
   listeners.resize({ windowWidth: 568, windowHeight: 320 });
-  assert.deepEqual(rendererSizes, [[320, 568], [568, 320]]);
+  assert.deepEqual(rendererSizes, [[320, 568, false], [568, 320, false]]);
   assert.deepEqual(hudSizes, [[320, 568, 2], [568, 320, 2]]);
   draw(100);
   assert.deepEqual(draws.slice(-3), ['reset', 'three', 'pixi']);
@@ -118,20 +120,20 @@ test('the shared runtime resumes and switches scenes within a single frame loop'
   const pendingFrame = frames.keys().next().value;
   assert.throws(() => game.switchScene(() => { throw new Error('scene failed'); }), /scene failed/);
   assert.deepEqual(disposed, []);
-  game.switchScene(() => ({ ...makeScene('workbench'), renderSettings: { outputEncoding: 2, toneMapping: 5 } }));
+  game.switchScene(() => ({ ...makeScene('workbench'), renderSettings: { outputColorSpace: 'srgb-linear', toneMapping: 5 } }));
   assert.deepEqual(disposed, ['home controls', 'home resources']);
   assert.deepEqual([...frames.keys()], [pendingFrame]);
   draw(50_000);
   assert.equal(renderedCamera.id, 'workbench');
   assert.equal(renderedCamera.aspect, 568 / 320);
-  assert.equal(renderer.outputEncoding, 2);
+  assert.equal(renderer.outputColorSpace, 'srgb-linear');
   assert.equal(renderer.toneMapping, 5);
   assert.deepEqual(deltas, [0.05, 0.016]);
 
   game.switchScene(() => makeScene('home again'));
   draw(50_016);
   assert.equal(renderedCamera.id, 'home again');
-  assert.equal(renderer.outputEncoding, 1);
+  assert.equal(renderer.outputColorSpace, 'srgb');
   assert.equal(renderer.toneMapping, 0);
   assert.deepEqual(disposed.slice(-2), ['workbench controls', 'workbench resources']);
   listeners.hide();

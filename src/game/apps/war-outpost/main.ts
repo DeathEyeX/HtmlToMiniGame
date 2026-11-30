@@ -12,7 +12,7 @@ async function startOutpost() {
     outpost = createScene(scene);
     return outpost;
   }, {
-    tag, hudReadyMessage: 'Outpost controls ready', showHudErrorModal: true
+    tag, hudReadyMessage: 'Outpost controls ready'
   }, async () => {
     const [{ createOutpostHud }, labels] = await Promise.all([
       import('./hud/outpostHud'), resources.loadImage('ui/outpost-labels.png')

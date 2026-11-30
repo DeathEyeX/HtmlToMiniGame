@@ -1,4 +1,4 @@
-import * as THREE from 'three-platformize';
+import * as THREE from 'three';
 import { buildings, zones, type ZoneId } from '../content';
 import { createCameraRig } from './camera';
 import { buildDepths } from './depths';
@@ -243,8 +243,8 @@ export function createHaven(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
   motion.forEach(item => item.update?.(0));
   return {
     camera: rig.camera, resize: rig.resize, touch: rig.touch, view: rig.view, changeZoom: rig.changeZoom,
-    renderSettings: { outputEncoding: THREE.sRGBEncoding },
-    shadowSettings: { enabled: true, type: THREE.PCFSoftShadowMap, autoUpdate: false, needsUpdate: true },
+    renderSettings: { outputColorSpace: THREE.SRGBColorSpace },
+    shadowSettings: { enabled: true, type: THREE.PCFShadowMap, autoUpdate: false, needsUpdate: true },
     update(delta: number) {
       time += delta;
       rig.update(delta);

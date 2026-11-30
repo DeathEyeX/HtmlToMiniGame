@@ -1,7 +1,7 @@
 import {
   BoxGeometry, BufferGeometry, ConeGeometry, CylinderGeometry, Euler, Matrix4, type Material
-} from 'three-platformize';
-import { mergeBufferGeometries } from 'three-platformize/examples/jsm/utils/BufferGeometryUtils';
+} from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { materials, type MaterialKey } from './materials';
 
 export interface PartSet {
@@ -55,7 +55,7 @@ export function cone(
 export function buildParts(set: PartSet): BuiltPart[] {
   const built: BuiltPart[] = [];
   for (const [material, list] of set.buckets) {
-    const merged = mergeBufferGeometries(list, false);
+    const merged = mergeGeometries(list, false);
     for (const geometry of list) geometry.dispose();
     if (merged) built.push({ geometry: merged, material });
   }

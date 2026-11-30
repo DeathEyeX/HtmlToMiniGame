@@ -1,6 +1,6 @@
 // 共享材质单例：同色房屋构件复用一个材质，压低 Draw Call。
 // 灰阶水墨 + 香槟金的用色口径在 content.palette，这里只做缓存与光照类型选择。
-import { MeshLambertMaterial } from 'three-platformize';
+import { MeshLambertMaterial } from 'three';
 
 const cache = new Map<number, MeshLambertMaterial>();
 

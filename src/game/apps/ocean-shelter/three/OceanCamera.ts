@@ -1,4 +1,4 @@
-import { MathUtils, PerspectiveCamera, Raycaster, Vector2, Vector3, type Object3D } from 'three-platformize';
+import { MathUtils, PerspectiveCamera, Raycaster, Vector2, Vector3, type Object3D } from 'three';
 import type { RoutedTouchEvent } from '../../../../framework/platform/WechatPlatform';
 
 export type OceanView =

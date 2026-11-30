@@ -21,8 +21,7 @@ export async function startGameApp(modelOptions?: ModelOptions) {
 
   const game = await startGame(home, {
     tag: '[App]',
-    hudReadyMessage: 'Home ready',
-    showHudErrorModal: true
+    hudReadyMessage: 'Home ready'
   }, async () => {
     await import('../../common/ui/packagedUIAtlas');
     const { createAppHud } = await import('./hud/AppHud');

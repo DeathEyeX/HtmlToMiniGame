@@ -7,8 +7,8 @@ const { outputFiles: [bundle] } = buildSync({
   stdin: {
     contents: `
       export { WechatPlatform } from './src/framework/platform/WechatPlatform';
-      export { PerspectiveCamera } from 'three-platformize';
-      export { OrbitControls } from 'three-platformize/examples/jsm/controls/OrbitControls';
+      export { PerspectiveCamera } from 'three';
+      export { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     `,
     resolveDir: process.cwd()
   },
@@ -18,7 +18,7 @@ const { outputFiles: [bundle] } = buildSync({
   write: false
 });
 
-function createInput() {
+function createInput({ typed = true } = {}) {
   const listeners = new Map();
   const wx = { getSystemInfoSync: () => ({ platform: 'devtools', windowWidth: 320, windowHeight: 568 }) };
   for (const name of ['Start', 'Move', 'End', 'Cancel']) {
@@ -33,16 +33,41 @@ function createInput() {
   const platform = new WechatPlatform(canvas);
   const camera = new PerspectiveCamera(45, 320 / 568, 0.1, 50);
   camera.position.set(0, 2, 5);
-  new OrbitControls(camera, canvas);
+  const controls = new OrbitControls(camera, canvas);
   const send = (name, x, y) => {
     const changedTouches = [{ pageX: x, pageY: y, identifier: 0 }];
     const touches = name === 'End' || name === 'Cancel' ? [] : changedTouches;
+    const event = { touches, changedTouches, timeStamp: 0 };
+    if (typed) event.type = `touch${name.toLowerCase()}`;
     for (const listener of listeners.get(name)) {
-      listener({ type: `touch${name.toLowerCase()}`, touches, changedTouches, timeStamp: 0 });
+      listener(event);
     }
   };
-  return { listeners, platform, camera, send };
+  return { listeners, platform, camera, controls, send };
 }
+
+test('native touch callbacks without a type still route press, move and release', () => {
+  const { platform, send } = createInput({ typed: false });
+  const hudEvents = [];
+  const sceneEvents = [];
+  platform.hud = { beginGesture: ({ x }) => x < 100 ? {
+    move: () => hudEvents.push('move'),
+    release: () => hudEvents.push('release'),
+    cancel: () => hudEvents.push('cancel')
+  } : undefined };
+  platform.sceneTouch = ({ type }) => sceneEvents.push(type);
+
+  send('Start', 40, 90);
+  send('Move', 42, 91);
+  send('End', 42, 91);
+  assert.deepEqual(hudEvents, ['move', 'release']);
+  assert.deepEqual(sceneEvents, []);
+
+  send('Start', 230, 260);
+  send('Move', 150, 90);
+  send('End', 150, 90);
+  assert.deepEqual(sceneEvents, ['touchstart', 'touchmove', 'touchend']);
+});
 
 test('native scene drag turns OrbitControls before and after registering a HUD', () => {
   const { listeners, platform, camera, send } = createInput();
@@ -63,6 +88,19 @@ test('native scene drag turns OrbitControls before and after registering a HUD',
   } };
   drag();
   assert.equal(attempts, 1);
+});
+
+test('disposing OrbitControls removes both canvas and drag listeners', () => {
+  const { controls, camera, send } = createInput();
+  send('Start', 230, 260);
+  controls.dispose();
+  const before = camera.position.clone();
+  send('Move', 90, 90);
+  send('End', 90, 90);
+  send('Start', 230, 260);
+  send('Move', 90, 90);
+  send('End', 90, 90);
+  assert.equal(camera.position.distanceTo(before), 0);
 });
 
 test('custom scene touch receives native cancellation and shares the existing HUD routing', () => {

@@ -1,7 +1,6 @@
 
 import {
   DataTexture,
-  LuminanceFormat,
   RedFormat,
   UnsignedByteType,
   NearestFilter,
@@ -9,10 +8,11 @@ import {
   MeshStandardMaterial,
   MeshToonMaterial,
   Color
-} from 'three-platformize';
+} from 'three';
 
-function createGradient(format) {
-  const texture = new DataTexture(new Uint8Array([105, 150, 195, 230, 255]), 5, 1, format, UnsignedByteType);
+function createGradient() {
+  // Three maps the byte RED texture to R8 in WebGL2.
+  const texture = new DataTexture(new Uint8Array([105, 150, 195, 230, 255]), 5, 1, RedFormat, UnsignedByteType);
   texture.minFilter = NearestFilter;
   texture.magFilter = NearestFilter;
   texture.wrapS = ClampToEdgeWrapping;
@@ -22,12 +22,10 @@ function createGradient(format) {
   return texture;
 }
 
-const webGL1Gradient = createGradient(LuminanceFormat);
-let webGL2Gradient;
+let toonGradient;
 
-export function applyAnimeToon(model, usesWebGL2 = false) {
-  // Three maps the byte RED texture to R8 in WebGL2.
-  const gradient = usesWebGL2 ? (webGL2Gradient ??= createGradient(RedFormat)) : webGL1Gradient;
+export function applyAnimeToon(model) {
+  const gradient = (toonGradient ??= createGradient());
   let converted = 0;
 
   model.traverse((object) => {

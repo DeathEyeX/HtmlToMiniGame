@@ -81,7 +81,7 @@ async function startDriftEra() {
       }
     };
   }, {
-    tag: '[Drift Era]', hudReadyMessage: 'Shelter HUD ready', showHudErrorModal: true
+    tag: '[Drift Era]', hudReadyMessage: 'Shelter HUD ready'
   }, async () => {
     const [{ createDriftHud }, page] = await Promise.all([
       import('./hud/driftHud'), resources.loadImage('ui/glyphs.png')

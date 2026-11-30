@@ -4,7 +4,7 @@
 
 ## 1. 构建目标与命令
 
-每个应用有自己的 TypeScript 入口。构建按 [目标清单](../scripts/targets.json) 选一个入口，由 esbuild 生成 ES2019 IIFE。3D 使用 `three-platformize`，默认采用 WebGL1。2D 采用 PixiJS 的 Graphics、Container、Sprite 和 BitmapText。微信通过 `game.js` 加载当前工作区的 `dist/game.bundle.js`。
+每个应用有自己的 TypeScript 入口。构建按 [目标清单](../scripts/targets.json) 选一个入口，由 esbuild 生成 ES2019 IIFE。3D 使用 Three.js r187，微信平台适配沿用 `three-platformize`。2D 采用 PixiJS 的 Graphics、Container、Sprite 和 BitmapText。微信通过 `game.js` 加载当前工作区的 `dist/game.bundle.js`。
 
 `npm.cmd run build:list` 列出当前目标、渲染器及入口。`npm.cmd run build:target -- <目标名>` 检查该目标的 TypeScript 依赖并构建。全仓类型检查使用 `npm.cmd run typecheck`，自动验证使用 `npm.cmd test`。微信工具编译最近一次成功生成的目标，实际预览包大小由微信工具显示。
 
@@ -12,9 +12,9 @@
 
 根目录 `game.js` 是微信运行入口。集成首页的 TypeScript 入口是 `src/game/apps/showcase/main.ts`，独立模型入口是 `src/game/apps/model-viewer/main.ts`。框架启动函数 `startGame` 位于 `src/framework/runtime/startGame.ts`。构建配置和应用代码分别负责选择编译入口及组装应用。
 
-在 `scripts/targets.json` 的目标条目设置 `renderer`。值为 `webgl1` 或 `webgl2`，省略时使用 `webgl1`。构建器读取同一项设置来选择框架启动路径和微信兼容映射。WebGL2 的构造、探测和原生绘制验证由框架处理，各应用入口依旧只负责装配场景与 HUD。
+Three.js r187 的 WebGLRenderer 需要 WebGL2。框架为所有目标统一创建 WebGL2 上下文并验证原生绘制，各应用入口负责装配场景与 HUD。已有目标配置中的 `renderer` 或 `webgl2` 字段可直接删除。
 
-例如，要让已有的集成首页改用 WebGL2，在 `showcase` 条目的 `renderer` 字段填入 `"webgl2"`，然后执行 `npm.cmd run build:target -- showcase`，在微信工具点「编译」。设备无法创建或验证 WebGL2 时，应用报告启动错误。WebGL1 目标的构建产物排除 WebGL2 探针。`webgl2-model` 是一个预设了 `"renderer": "webgl2"` 的独立模型目标。
+微信工具编译时若设备无法创建或验证 WebGL2，应用会显示启动错误。`webgl2` 和 `webgl2-model` 分别用于验证基础绘制和模型加载。 [Three.js 迁移指南](https://github.com/mrdoob/three.js/wiki/Migration-Guide#162--163)
 
 ### 1.2 旧命令迁移
 
@@ -64,7 +64,7 @@ wx.downloadFile / 版本缓存 → ArrayBuffer → GLTFLoader.parse
 | `game.js`、`game.json`、`project.config.json` | 微信入口、竖屏、小游戏项目和打包规则。保持 `es6: false`，由 esbuild 提供兼容语法。源码、测试、文档和归档的 `libs/` 由打包规则排除。 |
 | `src/game/apps/`、`scripts/targets.json` | 每个目标指定一个应用入口。入口组装场景和 HUD，脚本负责构建和素材清单。 |
 | `src/framework/runtime/startGame.ts` | 持有 Canvas、平台、渲染器、HUD、RAF、尺寸与前后台处理。绘制顺序为 Three 后叠加 Pixi。 |
-| `src/framework/rendering/createWebGL2Renderer.ts` | 启用 WebGL2 时在上屏 Canvas 请求上下文，编译 GLSL ES 3.00 并绘制和读回像素，再让 Three 接管。 |
+| `src/framework/rendering/createWebGL2Renderer.ts` | 在上屏 Canvas 请求 WebGL2，编译 GLSL ES 3.00 并绘制和读回像素，再让 Three 接管。 |
 | `src/game/common/three/Cube.ts` | 构建程序化立方体，以及独立的相机、灯光和旋转更新。 |
 | `src/game/apps/showcase/startGameApp.ts`、`src/game/apps/showcase/hud/AppHud.ts` | 应用导航和 HUD 装配。按需载入场景和 UI，调用运行时 `switchScene` 进入和返回。 |
 | `src/game/common/workbench/`、`src/game/common/color-match/` | 各自持有 3D、UI 与业务数据。颜色匹配以纯逻辑模块 `round.ts` 管理计分和回合。 |
@@ -76,7 +76,7 @@ wx.downloadFile / 版本缓存 → ArrayBuffer → GLTFLoader.parse
 | `src/game/common/ui/packagedUIAtlas.ts`、`src/framework/assets/loadPackagedImage.ts` | 以 `wx.createImage` 解码包内图集，提供共用纹理和位图数字。BitmapText 扩展在渲染器初始化前注册。配装台首入时请求图集，成功后在应用存活期间复用。 |
 | `src/framework/assets/model/`、`src/game/common/model-viewer/modelAsset.ts` | 场景提供 URL、缓存键和版本。通用加载器通过 `wx.downloadFile` 及微信文件系统验证 GLB 头、长度和解析结果。缓存按 `<cacheKey>-<version>.glb` 存储在 `wx.env.USER_DATA_PATH/three-model-cache`。解析失败的缓存尝试删除，下一次重试跳过该条缓存。 |
 | `src/framework/assets/model/draco/WechatDracoLoader.js`、`src/framework/assets/model/draco/draco_decoder.js` | 适配版 GLTFLoader 接口、纯 JS 解码、顶点属性和索引生成及临时对象释放。模型正常路径无需 Worker 或单独的 WASM 文件。 |
-| `src/game/common/model-viewer/AnimeToonMaterial.js` | 将适用的材质转换为 Toon，保留基础贴图。按实际渲染器版本选择 WebGL1 的 `LuminanceFormat` 或 WebGL2 的 `RedFormat` 渐变纹理。 |
+| `src/game/common/model-viewer/AnimeToonMaterial.js` | 将适用的材质转换为 Toon，保留基础贴图并共用 WebGL2 的 `RedFormat` 渐变纹理。 |
 
 **渲染边界。** 入口创建上屏 Canvas，先绘制 Three，再重置状态并叠加 Pixi。Pixi 绘制时关闭清屏。业务首屏导航由 Graphics 绘制，BitmapText 扩展随业务 HUD 注册，图片留到配装台首入时解码。输入由微信触摸桥处理。新增 UI 扩展时先验证相关平台能力，尤其是 Text 的 Canvas 纹理、图片解码和联调包大小。
 
@@ -148,18 +148,18 @@ npm.cmd run build:target -- model-viewer
 
 ### 3.6 WebGL2 专项诊断
 
-先用 `npm.cmd run build:target -- webgl2`。这个构建使用程序化立方体和已有 Pixi HUD，可在停止模型服务器的情况下验证。探针始终请求 WebGL2，失败会显示诊断提示。正式应用基线继续使用 WebGL1。
+先用 `npm.cmd run build:target -- webgl2`。这个构建使用程序化立方体和已有 Pixi HUD，可在停止模型服务器的情况下验证。探针与业务目标走同一个 WebGL2 启动路径。
 
 1. 在微信工具重新编译，在目标 iOS、Android 分别重新扫码。记录系统、微信、基础库、`[WebGL2] Environment` 及实际运行模式。同一手机的普通模式和高性能模式如均需覆盖，分别记录。
 2. 检查 `Native context`、`Native draw verified`、`Three WebGL version 2` 和 `Pixi WebGL version 2`。首帧有 `GL_NO_ERROR` 后，再检查立方体、计数按钮、拖动、滑块、遮罩和前后台恢复。模板缓冲实测值和遮罩画面一并记录。
-3. 前述通过后启动模型服务器，切换到 `npm.cmd run build:target -- webgl2-model`。检查模型、内嵌贴图、Toon、动画和 Pixi 同屏。模型日志应有 71 个网格、193,125 个顶点及 `Take 001`。当前已测样本使用 `RedFormat` 梯度走 WebGL2 的 R8 纹理路径，WebGL1 模型继续用原 `LuminanceFormat`。设备出现黑屏、贴图或遮罩异常时，提供最先缺失的阶段日志和首条 GL 错误。
+3. 前述通过后启动模型服务器，切换到 `npm.cmd run build:target -- webgl2-model`。检查模型、内嵌贴图、Toon、动画和 Pixi 同屏。模型日志应有 71 个网格、193,125 个顶点及 `Take 001`。设备出现黑屏、贴图或遮罩异常时，提供最先缺失的阶段日志和首条 GL 错误。
 4. 恢复正式回归时执行 `npm.cmd run build:target -- showcase-model` 并重新编译。通过一个平台的诊断只证明该设备和当前微信运行模式。
 
 原生探针编译 GLSL ES 3.00、使用顶点数组并校验绘制结果。Three 与 Pixi 各自识别共享上下文版本。两者叠加使用同一个 Canvas，Pixi 遮罩需检查实际模板缓冲。[WebGL2 规范](https://registry.khronos.org/webgl/specs/latest/2.0/) · [Pixi 共享上下文指南](https://pixijs.com/8.x/guides/third-party/mixing-three-and-pixi)
 
 ### 3.7 Pixi UI 专项诊断
 
-执行 `npm.cmd run build:target -- pixi-ui` 后在微信工具点「编译」，无需模型服务器。诊断复用 WebGL1、共享 Canvas 和原生触摸分流。配装台和诊断共用一张 402 字节的包内 PNG，提供 Sprite 和预渲染数字字形。业务构建的 JS 依赖图排除 UI 探针。
+执行 `npm.cmd run build:target -- pixi-ui` 后在微信工具点「编译」，无需模型服务器。诊断复用 WebGL2、共享 Canvas 和原生触摸分流。配装台和诊断共用一张 402 字节的包内 PNG，提供 Sprite 和预渲染数字字形。业务构建的 JS 依赖图排除 UI 探针。
 
 1. 确认立方体与左上 HUD 同屏。HUD 左侧是四色 Sprite，右侧顶部显示 `012345`。
 2. 点蓝色加号，数字应变成 `012346`。按下后拖出并释放时数字保持原值。从面板外拖动应旋转立方体。
@@ -219,8 +219,7 @@ import { createCubeScene } from '../../common/three/Cube';
 
 void startGame((scene, _renderer, canvas) => createCubeScene(scene, canvas), {
   tag: '[FirstGame]',
-  hudReadyMessage: 'Ready',
-  showHudErrorModal: true
+  hudReadyMessage: 'Ready'
 }, async () => (await import('./hud')).createHud);
 ```
 

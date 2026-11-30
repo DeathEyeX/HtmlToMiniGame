@@ -1,4 +1,4 @@
-import * as THREE from 'three-platformize'
+import * as THREE from 'three'
 import { routes, type Position } from '../routes'
 
 const wood = ['#95714d', '#ae8558', '#b39064', '#765d45', '#a47b59', '#8c684d']
@@ -105,7 +105,7 @@ export function buildShelter(scene: THREE.Scene) {
     box(x, y, z, 0.26, 0.30, 0.22, dark)
     box(x, y - 0.027, z + 0.045, 0.22, 0.14, 0.15, '#ffe29b')
     box(x, y + 0.16, z, 0.36, 0.07, 0.34, wood[0])
-    const light = new THREE.PointLight(new THREE.Color('#ffc275').convertSRGBToLinear(), 7, 4.2, 1.7)
+    const light = new THREE.PointLight(new THREE.Color('#ffc275'), 7, 4.2, 1.7)
     light.position.set(x, y - 0.24, z + 0.27)
     scene.add(light)
   }
@@ -277,8 +277,7 @@ export function buildShelter(scene: THREE.Scene) {
   beam([11.35, 1.67, 7.48], [12.31, 0.60, 8.38], 0.054, linen)
 
   for (const [color, matrices] of batches) {
-    // three-platformize 的 Color 接收线性值，沿用原型的 sRGB 色板时先转换。
-    const linear = new THREE.Color(color).convertSRGBToLinear()
+    const linear = new THREE.Color(color)
     const material = color === '#ffe29b'
       ? new THREE.MeshBasicMaterial({ color: linear })
       : new THREE.MeshLambertMaterial({ color: linear })

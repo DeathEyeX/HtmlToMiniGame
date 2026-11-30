@@ -19,10 +19,13 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "abort-controller": "3.0.0",
     "pixi.js": "^8.23.0",
-    "three-platformize": "^1.133.3"
+    "three": "0.187.0",
+    "three-platformize": "1.133.3"
   },
   "devDependencies": {
+    "@types/three": "0.187.0",
     "esbuild": "^0.28.2",
     "minigame-api-typings": "^3.8.22",
     "parse5": "8.1.1",

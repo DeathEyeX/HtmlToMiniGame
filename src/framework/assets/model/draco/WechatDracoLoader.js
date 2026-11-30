@@ -4,13 +4,11 @@ import createDracoDecoder from './draco_decoder.js';
 import {
   BufferGeometry,
   BufferAttribute
-} from 'three-platformize';
+} from 'three';
 
 export class WechatDracoLoader {
-  /** @param {((error: unknown) => void) | undefined} onDecodeError */
-  constructor(onDecodeError = undefined) {
+  constructor() {
     this.decoderPromise = null;
-    this.onDecodeError = onDecodeError;
   }
 
   preload() {
@@ -30,7 +28,9 @@ export class WechatDracoLoader {
     buffer,
     callback,
     attributeIDs = {},
-    attributeTypes = {}
+    attributeTypes = {},
+    _vertexColorSpace = undefined,
+    onError = undefined
   ) {
     const decoded = this.decodeGeometry(
       buffer,
@@ -43,9 +43,8 @@ export class WechatDracoLoader {
 
       return geometry;
     });
-    // The platformized GLTFLoader only observes the geometry callback.
-    if (this.onDecodeError) void decoded.catch(this.onDecodeError);
-    return decoded;
+    // GLTFLoader r187 passes a rejection callback for the parser's geometry promise.
+    return onError ? decoded.catch(onError) : decoded;
   }
 
   async decodeGeometry(buffer, attributeIDs, attributeTypes) {

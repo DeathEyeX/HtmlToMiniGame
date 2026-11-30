@@ -13,7 +13,7 @@ async function startHaven() {
   await startGame((scene, renderer) => {
     haven = createHaven(scene, renderer);
     return haven;
-  }, { tag, hudReadyMessage: 'HUD ready', showHudErrorModal: true }, async () => {
+  }, { tag, hudReadyMessage: 'HUD ready' }, async () => {
     const { createHavenHud } = await import('./hud/havenHud');
     return (stage, width, height) => createHavenHud(stage, width, height, glyphs, haven.view, haven.changeZoom);
   });

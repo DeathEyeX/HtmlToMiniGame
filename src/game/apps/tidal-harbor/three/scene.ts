@@ -1,4 +1,4 @@
-import * as THREE from 'three-platformize';
+import * as THREE from 'three';
 import type { Stop, View } from '../content';
 import { createHarborCamera } from './camera';
 import { buildCity } from './city';
@@ -62,7 +62,7 @@ export function createHarborScene(scene: THREE.Scene) {
     },
     // 只有固定建筑投射阴影，艇与巡查员的动画不触发整座浮城重算。
     shadowSettings: { enabled: true, type: THREE.PCFShadowMap, autoUpdate: false, needsUpdate: true },
-    renderSettings: { physicallyCorrectLights: true, outputEncoding: THREE.sRGBEncoding },
+    renderSettings: { outputColorSpace: THREE.SRGBColorSpace },
     dispose() {
       scene.remove(harbor.group, city.group, ...sea.meshes, light, sun);
       for (const root of [harbor.group, city.group]) {

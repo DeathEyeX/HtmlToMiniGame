@@ -1,4 +1,4 @@
-import type { BufferGeometry, Material } from 'three-platformize';
+import type { BufferGeometry, Material } from 'three';
 import { hashSeed } from '../game/templates';
 import type { HouseStyleId, HouseTemplate } from '../game/types';
 import { box, buildParts, cone, cylinder, parts, type PartSet } from './parts';

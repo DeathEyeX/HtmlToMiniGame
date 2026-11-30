@@ -6,6 +6,8 @@
 
 改动前按 App、模块或报错查询 [开发归档](docs/development/README.md)。交付功能、框架或构建变更和故障修复时，更新对应记录。
 
+编写、审查或排查 PixiJS 代码前，按 [PixiJS 开发前检查](docs/AGENT_WORKFLOW.md#pixijs-开发前检查) 读取项目依赖随附的官方技能和相关参考文档。
+
 ## 项目约束
 
 - 「新 App」「新 app」「新业务模块」都表示创建独立构建目标。用户只需描述业务需求。未指定 App ID 时按业务命名，在 `src/game/apps/<app-id>/main.ts` 提供入口，在 `scripts/targets.json` 登记同名目标，并在交付时注明。按任务范围决定是否接入 `showcase`。

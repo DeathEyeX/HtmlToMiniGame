@@ -1,4 +1,4 @@
-import { MathUtils, PerspectiveCamera, Vector3 } from 'three-platformize';
+import { MathUtils, PerspectiveCamera, Vector3 } from 'three';
 import type { RoutedTouchEvent } from '../../../../framework/platform/WechatPlatform';
 import { zones, type ZoneId } from '../content';
 

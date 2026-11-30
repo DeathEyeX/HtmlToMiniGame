@@ -1,4 +1,4 @@
-import * as THREE from 'three-platformize';
+import * as THREE from 'three';
 import type { Point3 } from '../content';
 import { swatch, toonGradient } from './palette';
 
@@ -91,7 +91,7 @@ export function createKit() {
     const offset = batch.position.length / 3;
     object.updateMatrix();
     normalMatrix.getNormalMatrix(object.matrix);
-    color.setHex(hex).convertSRGBToLinear();
+    color.setHex(hex);
     const { x, y, z } = object.scale;
     const longest = x >= y && x >= z ? 'x' : y >= z ? 'y' : 'z';
     for (let i = 0; i < pos.count; i++) {

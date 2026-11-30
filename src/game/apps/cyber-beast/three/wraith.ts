@@ -1,4 +1,4 @@
-import * as THREE from 'three-platformize';
+import * as THREE from 'three';
 import { createMeshKit, type Position } from './meshKit';
 import { createLeg, stepLeg } from './walkRig';
 
@@ -21,12 +21,12 @@ export function createWraith() {
   const { add, box, link, cable } = createMeshKit();
   const blockGeometry = new THREE.BoxGeometry(1, 1, 1);
   const pivotGeometry = new THREE.IcosahedronGeometry(.5, 0);
-  const pbr = (color: number, metalness = .17, side = THREE.FrontSide) =>
+  const pbr = (color: number, metalness = .17, side: THREE.Side = THREE.FrontSide) =>
     new THREE.MeshStandardMaterial({
-      color: new THREE.Color(color).convertSRGBToLinear(), flatShading: true, metalness, roughness: .55, side
+      color: new THREE.Color(color), flatShading: true, metalness, roughness: .55, side
     });
   const light = (color: number) => new THREE.MeshBasicMaterial({
-    color: new THREE.Color(color).convertSRGBToLinear(), toneMapped: false
+    color: new THREE.Color(color), toneMapped: false
   });
   const skin = pbr(0xaa7d8c);
   const tendon = pbr(0x765467);

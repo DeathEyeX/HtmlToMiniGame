@@ -17,8 +17,7 @@ async function startSkyVillage() {
     return village;
   }, {
     tag,
-    hudReadyMessage: 'HUD ready',
-    showHudErrorModal: true
+    hudReadyMessage: 'HUD ready'
   }, async () => {
     const { createSkyVillageHud } = await import('./hud/SkyVillageHud');
     return (stage, width, height) => {

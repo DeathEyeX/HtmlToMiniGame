@@ -1,4 +1,4 @@
-import * as THREE from 'three-platformize';
+import * as THREE from 'three';
 import { createRandom, type ModelBuilder } from './model';
 
 const concrete = [0x6b9292, 0x7a9b9b, 0x809d93, 0x91a99d];

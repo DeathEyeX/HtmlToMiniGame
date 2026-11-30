@@ -1,4 +1,4 @@
-import type { Group } from 'three-platformize';
+import type { Group } from 'three';
 import { zoneIds, zones, type Point3 } from '../content';
 import { blue, child, iron, rng, rope, timber, wood, type Model, type Tools } from './model';
 import type { Waterline } from './ocean';

@@ -3,7 +3,7 @@ const path = require('node:path');
 const { parseArgs } = require('node:util');
 const ts = require('typescript');
 const {
-  compileTarget, readAssets, targetConfig, runtimeUrlFor, targetOutputs, packageConfig
+  compileTarget, readAssets, targetConfig, runtimeUrlFor, targetOutputs, packageConfig, renderer
 } = require('./build.cjs');
 
 const root = path.resolve(__dirname, '..');
@@ -137,7 +137,7 @@ function moduleBreakdown(inputs) {
 }
 
 function createBuildReport(name, requestedUrl) {
-  const { entry, renderer, runtimeResources } = targetConfig(name);
+  const { entry, runtimeResources } = targetConfig(name);
   const runtimeUrl = runtimeUrlFor(name, requestedUrl);
   const { outputFiles: [bundle], metafile } = compileTarget(name, runtimeUrl);
   const bundled = readAssets(name, runtimeUrl);

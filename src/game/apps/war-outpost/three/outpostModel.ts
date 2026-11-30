@@ -1,4 +1,4 @@
-import * as T from 'three-platformize';
+import * as T from 'three';
 
 type Point3 = [number, number, number];
 type FootprintPoint = [number, number];
@@ -31,8 +31,8 @@ export function createOutpostModel() {
   }
   function colorTexture(canvas: HTMLCanvasElement) {
     const texture = new T.CanvasTexture(canvas);
-    // three-platformize r133 用 encoding 保存颜色贴图的 sRGB 标记。
-    texture.encoding = T.sRGBEncoding;
+    // 颜色贴图采样时转换到线性工作色彩空间。
+    texture.colorSpace = T.SRGBColorSpace;
     textures.push(texture);
     return texture;
   }

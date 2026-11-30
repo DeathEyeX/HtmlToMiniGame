@@ -1,6 +1,7 @@
-import { LinearFilter, LoadingManager, MathUtils, Texture, TextureLoader } from 'three-platformize';
-import { GLTFLoader, type GLTF } from 'three-platformize/examples/jsm/loaders/GLTFLoader';
+import { LoadingManager, Texture, TextureLoader } from 'three';
+import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { createResourceLoader } from '../../../../framework/assets/createResourceLoader';
+import { createRuntimeGLTFLoader } from '../../../../framework/assets/model/createRuntimeGLTFLoader';
 
 declare const GAME_RUNTIME_ASSET_URL: string | undefined;
 
@@ -23,26 +24,36 @@ export const readOceanFile = runtimeResources.readBinary;
 export async function loadOceanTexture(file: string) {
   const image = await runtimeResources.loadImage(file);
   const texture = new Texture(image as unknown as HTMLImageElement);
-  // WebGL1 requires non-power-of-two textures to use a minification filter without mipmaps.
-  if (!MathUtils.isPowerOfTwo(image.width) || !MathUtils.isPowerOfTwo(image.height)) {
-    texture.minFilter = LinearFilter;
-    texture.generateMipmaps = false;
-  }
   texture.needsUpdate = true;
   return texture;
 }
 
 // Feed the glTF relative texture URI to the same resource source as its GLB.
 class RuntimeTextureLoader extends TextureLoader {
-  override load(url: string, onLoad?: (texture: Texture) => void, _progress?: unknown, onError?: (error: ErrorEvent) => void) {
-    const texture = new Texture();
+  override load(url: string, onLoad?: (texture: Texture<HTMLImageElement>) => void, _progress?: unknown, onError?: (error: unknown) => void) {
+    const texture = new Texture<HTMLImageElement>();
     void runtimeResources.loadImage(url).then(image => {
-      texture.image = image;
+      texture.image = image as unknown as HTMLImageElement;
       texture.needsUpdate = true;
       onLoad?.(texture);
-    }, (error: unknown) => onError?.(error as ErrorEvent));
+    }, onError);
     return texture;
   }
+}
+
+function readOceanBuffer(uri: string) {
+  const path: string[] = [];
+  for (const encoded of uri.split('/')) {
+    const part = decodeURIComponent(encoded);
+    if (!part || /[\\/:?#]/u.test(part)) throw new Error('Invalid model buffer path: ' + uri);
+    if (part === '.') continue;
+    if (part === '..') {
+      // 相对依赖可跨模型子目录，仍须留在该目标的资源根目录内。
+      if (!path.length) throw new Error('Model buffer escapes its resource root: ' + uri);
+      path.pop();
+    } else path.push(part);
+  }
+  return readOceanFile(path.join('/'));
 }
 
 export async function readOceanModel(file: string) {
@@ -50,6 +61,6 @@ export async function readOceanModel(file: string) {
   const directory = file.slice(0, file.lastIndexOf('/') + 1);
   const manager = new LoadingManager();
   manager.addHandler(/\.(png|jpg)$/, new RuntimeTextureLoader(manager));
-  const loader = new GLTFLoader(manager);
+  const loader = createRuntimeGLTFLoader(readOceanBuffer, manager);
   return new Promise<GLTF>((resolve, reject) => loader.parse(source, directory, resolve, reject));
 }

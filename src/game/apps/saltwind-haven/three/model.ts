@@ -1,4 +1,4 @@
-import * as THREE from 'three-platformize';
+import * as THREE from 'three';
 import type { Point3 } from '../content';
 
 // 卡通风格高饱和度调板，参考疯狂水世界广告色彩。
@@ -9,7 +9,7 @@ export const iron = 0x3c5058;
 export const cream = 0xfbf0cc;
 export const rust = [0xd44e22, 0xe86030, 0xc04418, 0xf07238, 0xc84e20];
 export const blue = [0x1878cc, 0x1e96e0, 0x1470b8, 0x2290ca];
-export const swatch = (hex: number) => new THREE.Color(hex).convertSRGBToLinear();
+export const swatch = (hex: number) => new THREE.Color(hex);
 
 export function rng(seed: number) {
   return () => {
@@ -112,7 +112,7 @@ export function createModel() {
     const offset = batch.position.length / 3;
     object.updateMatrix();
     normalMatrix.getNormalMatrix(object.matrix);
-    color.setHex(hex).convertSRGBToLinear();
+    color.setHex(hex);
     const { x, y, z } = object.scale;
     const longest = x >= y && x >= z ? 'x' : y >= z ? 'y' : 'z';
     for (let i = 0; i < pos.count; i++) {

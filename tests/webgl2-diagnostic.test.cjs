@@ -2,12 +2,13 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const vm = require('node:vm');
 const { buildSync } = require('esbuild');
+const { entryBuildOptions } = require('../scripts/build.cjs');
 
 const { outputFiles: [bundle] } = buildSync({
   entryPoints: ['src/framework/rendering/createWebGL2Renderer.ts'],
   bundle: true,
   format: 'cjs',
-  external: ['three-platformize'],
+  external: ['three'],
   define: { WebGL2RenderingContext: 'globalThis.WebGL2RenderingContext' },
   write: false
 });
@@ -45,14 +46,12 @@ function fixture(pixel = [0, 255, 0, 255]) {
     console: { log() {} }
   };
   sandbox.require = () => ({
+    REVISION: '187',
     WebGLRenderer: class {
       constructor(options) {
         assert.equal(options.context, context);
-        assert.equal(context instanceof sandbox.WebGL2RenderingContext, true);
-        assert.equal({} instanceof sandbox.WebGL2RenderingContext, false);
         assert.deepEqual(calls.at(-1), ['release program']);
         calls.push(['Three']);
-        this.capabilities = { isWebGL2: true };
         this.getContext = () => options.context;
       }
     }
@@ -71,7 +70,9 @@ test('the diagnostic verifies a native draw and hands Three the exact same conte
       return context;
     }
   };
-  assert.equal(createRenderer(canvas).getContext(), context);
+  const verified = createRenderer(canvas);
+  assert.equal(verified.context, context);
+  assert.equal(verified.renderer.getContext(), context);
   assert.deepEqual(requests, ['webgl2']);
   assert.deepEqual(calls, [
     ['draw', 5, 0, 3], ['release vao'], ['release shader', 8],
@@ -88,4 +89,31 @@ test('a missing or non-drawing WebGL2 context stops the diagnostic before Three'
   assert.throws(() => createRenderer({ getContext: () => context }), /draw\/readPixels failed/);
   assert.deepEqual(calls.at(-1), ['release program']);
   assert.ok(!calls.some(([action]) => action === 'Three'));
+});
+
+test('the Three bundle uses explicit GPU disposal references when either weak API is absent', () => {
+  const { outputFiles: [probe] } = buildSync({
+    ...entryBuildOptions(),
+    entryPoints: [],
+    stdin: { contents: 'module.exports = { WeakRef, FinalizationRegistry };' },
+    format: 'cjs'
+  });
+  for (const native of [{ WeakRef, FinalizationRegistry }, { WeakRef }, { FinalizationRegistry }, {}]) {
+    const sandbox = { WeakRef: undefined, FinalizationRegistry: undefined, ...native, module: { exports: {} } };
+    vm.runInNewContext(probe.text, sandbox);
+    const { WeakRef: Reference, FinalizationRegistry: Registry } = sandbox.module.exports;
+    assert.equal(sandbox.WeakRef, native.WeakRef);
+    assert.equal(sandbox.FinalizationRegistry, native.FinalizationRegistry);
+    if (native.WeakRef && native.FinalizationRegistry) {
+      assert.equal(Reference, WeakRef);
+      assert.equal(Registry, FinalizationRegistry);
+    } else {
+      const resource = {};
+      const reference = new Reference(resource);
+      const registry = new Registry(() => assert.fail('the fallback uses explicit disposal'));
+      registry.register(resource, reference, reference);
+      assert.equal(reference.deref(), resource);
+      assert.equal(registry.unregister(reference), false);
+    }
+  }
 });

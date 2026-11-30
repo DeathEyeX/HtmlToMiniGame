@@ -3,7 +3,7 @@
 import {
   BufferAttribute, BufferGeometry, CylinderGeometry, Group, Line, LineBasicMaterial,
   LineDashedMaterial, Mesh, MeshBasicMaterial, PerspectiveCamera, RingGeometry, Scene, Vector3
-} from 'three-platformize';
+} from 'three';
 import type { RoutedTouchEvent } from '../../../../framework/platform/WechatPlatform';
 import { stageHeight, stages, palette } from '../content';
 import type { Session } from '../game/session';

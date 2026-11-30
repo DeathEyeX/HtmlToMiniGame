@@ -1,4 +1,4 @@
-import * as THREE from 'three-platformize';
+import * as THREE from 'three';
 import { deckRoute, landings, stops, type Position, type Stop } from '../content';
 import { createRandom, type ModelBuilder } from './model';
 

@@ -1,4 +1,4 @@
-import { Group, Mesh, TorusGeometry, type BufferGeometry, type Material } from 'three-platformize';
+import { Group, Mesh, TorusGeometry, type BufferGeometry, type Material } from 'three';
 import type { PlatformType, ResolvedConnector } from '../game/types';
 import { materials } from './materials';
 import { box, buildParts, parts } from './parts';

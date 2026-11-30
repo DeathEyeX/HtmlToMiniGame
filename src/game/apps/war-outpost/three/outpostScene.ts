@@ -1,7 +1,7 @@
 import {
   ACESFilmicToneMapping, Color, DirectionalLight, Fog, HemisphereLight, MathUtils,
-  PCFSoftShadowMap, PerspectiveCamera, Vector3, sRGBEncoding, type Scene, type WebGLRenderTarget
-} from 'three-platformize';
+  PCFShadowMap, PerspectiveCamera, Vector3, SRGBColorSpace, type Scene, type WebGLRenderTarget
+} from 'three';
 import type { RoutedTouchEvent } from '../../../../framework/platform/WechatPlatform';
 import { createOutpostModel } from './outpostModel';
 
@@ -73,11 +73,11 @@ export function createScene(scene: Scene) {
   return {
     camera,
     renderSettings: {
-      outputEncoding: sRGBEncoding, toneMapping: ACESFilmicToneMapping,
-      toneMappingExposure: 1.35, physicallyCorrectLights: true
+      outputColorSpace: SRGBColorSpace, toneMapping: ACESFilmicToneMapping,
+      toneMappingExposure: 1.35
     },
     // 建筑、灯光与地台固定，相机移动时可复用首帧的阴影。
-    shadowSettings: { enabled: true, type: PCFSoftShadowMap, autoUpdate: false, needsUpdate: true },
+    shadowSettings: { enabled: true, type: PCFShadowMap, autoUpdate: false, needsUpdate: true },
     update(delta: number) {
       if (spinning) {
         theta += delta * .25;

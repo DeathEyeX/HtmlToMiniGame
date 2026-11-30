@@ -1,4 +1,4 @@
-import * as THREE from 'three-platformize';
+import * as THREE from 'three';
 
 // 暖木、锈铁、蓝色塑料与植物绿是整座基地的主色。颜色统一在线性空间生成，
 // 保证卡通高饱和外观在 sRGB 输出后仍然明亮，不会灰掉。
@@ -15,7 +15,7 @@ export const cream = 0xfbf0cc;
 export const teal = [0x478a88, 0x5b9d96, 0x88aca0, 0x689b90, 0x3e7678];
 export const hull = [0x5f8f8b, 0x4e7f7d, 0x6f9b92];
 
-export const swatch = (hex: number) => new THREE.Color(hex).convertSRGBToLinear();
+export const swatch = (hex: number) => new THREE.Color(hex);
 
 export function random(seed: number) {
   return () => {

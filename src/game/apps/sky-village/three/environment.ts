@@ -1,7 +1,7 @@
 import {
   CanvasTexture, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh,
   MeshBasicMaterial, PlaneGeometry, Shape, ShapeGeometry, type Scene, type Texture
-} from 'three-platformize';
+} from 'three';
 import { palette } from '../game/config';
 
 // 背景分层：远景淡墨山峦与云海做视差跟随，近景岩台、树木和拱桥固定在世界原点附近。

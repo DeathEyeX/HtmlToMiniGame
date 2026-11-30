@@ -1,4 +1,4 @@
-import { Material, Texture, type BufferGeometry, type Object3D, type WebGLRenderTarget } from 'three-platformize';
+import { Material, Texture, type BufferGeometry, type Object3D, type WebGLRenderTarget } from 'three';
 
 export function disposeOceanResources(
   root: Object3D, extraTextures: Iterable<Texture> = [], extraTargets: Iterable<WebGLRenderTarget> = []

@@ -1,4 +1,4 @@
-import { Sprite, SpriteMaterial, Texture } from 'three-platformize';
+import { Sprite, SpriteMaterial, Texture } from 'three';
 
 export function createShinnosuke(image: WechatMinigame.Image, height: number) {
   const texture = new Texture(image as unknown as HTMLImageElement);

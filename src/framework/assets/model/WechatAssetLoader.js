@@ -1,4 +1,6 @@
 
+import { LoaderUtils } from 'three';
+
 const fs = wx.getFileSystemManager();
 
 const CACHE_DIR =
@@ -143,7 +145,7 @@ async function downloadFile(url, onProgress, attempt) {
  *   attempt: import('./ModelLoadAttempt').ModelLoadAttempt,
  *   onProgress?: (info: {progress: number, fromCache?: boolean, totalBytesWritten?: number, totalBytesExpectedToWrite?: number}) => void
  * }} options
- * @returns {Promise<{buffer: ArrayBuffer, invalidate?: () => Promise<void>, save?: () => Promise<void>}>}
+ * @returns {Promise<{buffer: ArrayBuffer, path: string, readBuffer: (uri: string) => Promise<ArrayBuffer>, invalidate?: () => Promise<void>, save?: () => Promise<void>}>}
  */
 export async function loadRemoteGLB(options) {
   const {
@@ -167,6 +169,21 @@ export async function loadRemoteGLB(options) {
   if (!/^[a-zA-Z0-9_-]+$/.test(version)) {
     throw new Error('Invalid version');
   }
+
+  // 缓存仅保存 GLB。相对依赖继续从原模型 URL 所在目录读取，取消时中止同一次下载。
+  const dependencies = {
+    path: LoaderUtils.extractUrlBase(url.split(/[?#]/, 1)[0]),
+    async readBuffer(uri) {
+      if (!/^https?:\/\//i.test(uri)) throw new Error('External model buffer URL must use HTTP or HTTPS');
+      attempt.check();
+      const path = await downloadFile(uri, undefined, attempt);
+      attempt.check();
+      const buffer = await readFile(path);
+      attempt.check();
+      if (!(buffer instanceof ArrayBuffer)) throw new Error('Expected binary model buffer');
+      return buffer;
+    }
+  };
 
   attempt.check();
   await ensureCacheDirectory();
@@ -193,7 +210,7 @@ export async function loadRemoteGLB(options) {
         fromCache: true
       });
 
-      return { buffer: cached, invalidate: () => removeFile(cachePath) };
+      return { ...dependencies, buffer: cached, invalidate: () => removeFile(cachePath) };
     } catch (error) {
       attempt.check();
       console.warn(
@@ -231,6 +248,7 @@ export async function loadRemoteGLB(options) {
   );
 
   return {
+    ...dependencies,
     buffer,
     // The GLTF parser must accept the contents before we persist this download.
     async save() {

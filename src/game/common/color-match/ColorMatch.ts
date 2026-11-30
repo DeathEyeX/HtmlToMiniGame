@@ -1,5 +1,5 @@
-import { Mesh, MeshBasicMaterial, PerspectiveCamera, TorusKnotGeometry, type Scene } from 'three-platformize';
-import { OrbitControls } from 'three-platformize/examples/jsm/controls/OrbitControls';
+import { Mesh, MeshBasicMaterial, PerspectiveCamera, TorusKnotGeometry, type Scene } from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createMatchRound, matchColors } from './round';
 
 export function createColorMatchScene(scene: Scene, canvas: HTMLCanvasElement, refresh: () => void) {

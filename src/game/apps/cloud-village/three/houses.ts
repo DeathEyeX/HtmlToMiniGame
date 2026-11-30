@@ -1,8 +1,8 @@
 // 程序化房屋：按文明阶段生成低模几何，按颜色合并成少量 Mesh。
 // 尺寸必须与 content.stageHeight 的口径一致（地基 + 墙体 + 屋脊 + 平台支座 + 平台台板），
 // 否则逻辑层的落点高度会和视觉错位。
-import { BoxGeometry, BufferAttribute, BufferGeometry, Group, Mesh } from 'three-platformize';
-import { mergeBufferGeometries } from 'three-platformize/examples/jsm/utils/BufferGeometryUtils';
+import { BoxGeometry, BufferAttribute, BufferGeometry, Group, Mesh } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HOUSE_FOOT, DECK_WIDTH, palette, platform, stages } from '../content';
 import { material } from './materials';
 
@@ -173,7 +173,7 @@ function stageTemplate(stageIndex: number): Map<number, BufferGeometry> {
   const merged = new Map<number, BufferGeometry>();
   for (const [color, list] of byColor) {
     // 同色构件合并为一个几何，单栋房屋的 Draw Call 收敛到材质数
-    const combined = list.length === 1 ? list[0] : mergeBufferGeometries(list, false);
+    const combined = list.length === 1 ? list[0] : mergeGeometries(list, false);
     if (!combined) throw new Error(`云端筑村：阶段 ${stageIndex} 合并几何失败`);
     merged.set(color, combined);
   }

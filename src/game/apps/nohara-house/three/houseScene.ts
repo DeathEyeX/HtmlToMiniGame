@@ -1,4 +1,4 @@
-import { Box3, Color, DirectionalLight, HemisphereLight, MathUtils, PerspectiveCamera, Spherical, Vector3, type Scene } from 'three-platformize';
+import { Box3, Color, DirectionalLight, HemisphereLight, MathUtils, PerspectiveCamera, Spherical, Vector3, type Scene } from 'three';
 import type { RoutedTouchEvent } from '../../../../framework/platform/WechatPlatform';
 import { createHouseModel } from './houseModels';
 import type { RoomId } from '../rooms';

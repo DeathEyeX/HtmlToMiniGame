@@ -1,8 +1,8 @@
 import {
   ACESFilmicToneMapping, AnimationMixer, DirectionalLight, HemisphereLight, Mesh,
-  PerspectiveCamera, sRGBEncoding, type Object3D, type Scene, type WebGLRenderer
-} from 'three-platformize';
-import { OrbitControls } from 'three-platformize/examples/jsm/controls/OrbitControls';
+  PerspectiveCamera, SRGBColorSpace, type Object3D, type Scene, type WebGLRenderer
+} from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { loadModelGLB, collectModelAssets } from '../../../framework/assets/model/loadModelGLB';
 import { ModelLoadAttempt } from '../../../framework/assets/model/ModelLoadAttempt';
 import { applyAnimeToon } from './AnimeToonMaterial.js';
@@ -72,7 +72,7 @@ export function createLittlestTokyoScene(
       try {
         root.position.set(1, 1, 0);
         root.scale.setScalar(0.01);
-        applyAnimeToon(root, renderer.capabilities.isWebGL2);
+        applyAnimeToon(root);
         loaded.collectConvertedMaterials();
         const clip = gltf.animations[0];
         if (clip) {
@@ -112,7 +112,7 @@ export function createLittlestTokyoScene(
   return {
     camera,
     controls,
-    renderSettings: { outputEncoding: sRGBEncoding, toneMapping: ACESFilmicToneMapping, toneMappingExposure: 1 },
+    renderSettings: { outputColorSpace: SRGBColorSpace, toneMapping: ACESFilmicToneMapping, toneMappingExposure: 1 },
     status: () => status,
     retry() { void load(); },
     update(delta: number) { mixer?.update(delta); },

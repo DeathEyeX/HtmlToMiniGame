@@ -11,7 +11,7 @@ async function startHarbor() {
     world = createHarborScene(scene);
     return world;
   }, {
-    tag: '[Tidal Harbor]', hudReadyMessage: 'Harbor HUD ready', showHudErrorModal: true
+    tag: '[Tidal Harbor]', hudReadyMessage: 'Harbor HUD ready'
   }, async () => {
     const [{ createHarborHud }, page] = await Promise.all([
       import('./hud/hud'), resources.loadImage('ui/glyphs.png')

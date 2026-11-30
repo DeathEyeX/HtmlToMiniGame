@@ -7,7 +7,6 @@ export function startModelViewer() {
     return createLittlestTokyoScene(scene, renderer, canvas);
   }, {
     tag: '[ThreeDraco]',
-    hudReadyMessage: 'Pixi HUD initialized',
-    showHudErrorModal: false
+    hudReadyMessage: 'Pixi HUD initialized'
   }, async () => (await import('../ui/controlsHud')).createControlsHud);
 }

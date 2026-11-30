@@ -1,4 +1,4 @@
-import * as THREE from 'three-platformize';
+import * as THREE from 'three';
 import type { Position } from './meshKit';
 
 export function createLeg(parent: THREE.Group, hip: Position, knee: Position, ankle: Position) {

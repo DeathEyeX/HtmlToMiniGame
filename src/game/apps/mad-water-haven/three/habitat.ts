@@ -1,4 +1,4 @@
-import type * as THREE from 'three-platformize';
+import type * as THREE from 'three';
 import type { Point3 } from '../content';
 import { child, rotated, type Kit, type Tools } from './kit';
 import { blue, cream, green, iron, random, rope, rust, teal, timber, wood } from './palette';

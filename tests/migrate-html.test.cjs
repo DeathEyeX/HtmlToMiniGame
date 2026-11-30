@@ -31,21 +31,24 @@ test('HTML migration diagnoses markup, remote scripts and browser code at source
   const inline = await scanPrototype(file);
   assert.deepEqual(inline.issues, []);
   assert.match(inline.modules.get(inline.entry).text, /^export function createScene/u);
+  for (const renderer of ['webgl1', 'webgl2']) {
+    await assert.rejects(scanPrototype(file, { renderer }), /WebGL2 由框架统一初始化/);
+  }
 });
 
 test('HTML migration checks Three revisions and browser bindings without executing a prototype', async t => {
   const dir = temporaryDirectory(t);
   const file = path.join(dir, 'prototype.html');
-  const revision = require('three-platformize').REVISION;
+  const { REVISION: revision } = await import('three');
   const cdn = number => `https://cdn.jsdelivr.net/npm/three@0.${number}.0/build/three.module.js`;
   fs.writeFileSync(file, `<script type="module">
 const T = await import('${cdn(Number(revision) + 37)}');
-T.SRGBColorSpace;
+T.sRGBEncoding;
 document.createElement('canvas');
 addEventListener('resize', () => innerWidth);
 node.addEventListener('pointerdown', () => devicePixelRatio);
 node.addEventListener('change', () => {});
-function local(T, innerWidth) { return T.SRGBColorSpace ?? innerWidth; }
+function local(T, innerWidth) { return T.sRGBEncoding ?? innerWidth; }
 throw new Error('untrusted module must not execute');
 export function createScene() {}
 </script>`);
@@ -63,17 +66,17 @@ export function createScene() { return { camera: new PerspectiveCamera(), update
 </script>`);
   const mapped = await scanPrototype(file);
   assert.deepEqual(mapped.issues, []);
-  assert.equal(mapped.rewrites[0].to, 'three-platformize');
-  assert.match(mapped.modules.get(mapped.entry).text, /from "three-platformize"/u);
+  assert.equal(mapped.rewrites[0].to, 'three');
+  assert.match(mapped.modules.get(mapped.entry).text, /from "three"/u);
 
   fs.mkdirSync(path.join(dir, 'three'));
   fs.writeFileSync(file, '<script type="module" src="./three/scene.ts"></script>');
-  fs.writeFileSync(path.join(dir, 'three', 'scene.ts'), `import { WebGLRendererParameters, SRGBColorSpace } from 'three';
+  fs.writeFileSync(path.join(dir, 'three', 'scene.ts'), `import { WebGLRendererParameters, sRGBEncoding } from 'three';
 const options: WebGLRendererParameters = {};
-export function createScene() { return { options, colorSpace: SRGBColorSpace }; }`);
+export function createScene() { return { options, colorSpace: sRGBEncoding }; }`);
   const typed = await scanPrototype(file);
   assert.deepEqual(typed.issues.map(({ code, file }) => [code, file]), [['THREE_API', 'three/scene.ts']]);
-  assert.match(typed.issues[0].message, /SRGBColorSpace/u);
+  assert.match(typed.issues[0].message, /sRGBEncoding/u);
 });
 
 test('HTML migration registers a real dual-platform target and rejects an existing ID or incompatible scene', t => {
@@ -106,10 +109,12 @@ export function createScene() {
   assert.equal(JSON.parse(execFileSync(process.execPath, args, options)).canApply, true);
   assert.equal(fs.readFileSync(targets, 'utf8'), original);
   const result = JSON.parse(execFileSync(process.execPath, [...args, '--apply'], options));
+  assert.equal(result.renderer, 'webgl2');
   assert.equal(result.target.entry, 'src/game/apps/migration-test/main.ts');
-  assert.equal(JSON.parse(fs.readFileSync(targets, 'utf8'))['migration-test'].runtimeResources, 'migration-test/runtime');
+  const registered = JSON.parse(fs.readFileSync(targets, 'utf8'))['migration-test'];
+  assert.deepEqual(registered, { entry: result.target.entry, runtimeResources: 'migration-test/runtime' });
   const app = path.join(project, 'src', 'game', 'apps', 'migration-test');
-  assert.match(fs.readFileSync(path.join(app, 'three', 'camera.ts'), 'utf8'), /from "three-platformize"/u);
+  assert.match(fs.readFileSync(path.join(app, 'three', 'camera.ts'), 'utf8'), /from ['"]three['"]/u);
   assert.equal(fs.readFileSync(path.join(project, 'media', 'migration-test', 'runtime', 'models', 'data.bin'), 'utf8'), 'sample');
   const build = execFileSync(process.execPath, ['scripts/build.cjs', 'migration-test'], options);
   assert.match(build, /dist\/resources\/migration-test\/models\/data.bin/u);

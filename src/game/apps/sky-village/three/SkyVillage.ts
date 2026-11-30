@@ -1,8 +1,8 @@
 import {
   BufferGeometry, Color, DirectionalLight, Float32BufferAttribute, Fog, Group, HemisphereLight,
-  LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, PCFSoftShadowMap, PerspectiveCamera,
+  LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera,
   PlaneGeometry, type Scene, type WebGLRenderer
-} from 'three-platformize';
+} from 'three';
 import type { RoutedTouchEvent } from '../../../../framework/platform/WechatPlatform';
 import { palette, tuning } from '../game/config';
 import { createSession } from '../game/session';
@@ -38,7 +38,7 @@ export function createSkyVillage(scene: Scene, _renderer: WebGLRenderer, refresh
   // 雾只作用在山脊与远景上（塔身距相机约 34 单位，几乎不受影响），用来拉开层次。
   scene.fog = new Fog(palette.paper, 44, 150);
 
-  // r133 的灯光强度是线性相加的，强度过高会把灰阶材质直接照到纯白，轮廓就只剩墨色构件。
+  // 保持灰阶材质的明暗层次，避免塔身和墨色构件失去对比。
   const hemisphere = new HemisphereLight(0xffffff, 0xcfc9bd, 0.4);
   scene.add(hemisphere);
   const sun = new DirectionalLight(0xfff5e4, 0.95);
@@ -279,7 +279,7 @@ export function createSkyVillage(scene: Scene, _renderer: WebGLRenderer, refresh
   return {
     session,
     camera,
-    shadowSettings: { enabled: true, type: PCFSoftShadowMap },
+    shadowSettings: { enabled: true, type: PCFShadowMap },
     update(delta: number) {
       const step = Math.min(delta, 0.05);
       session.update(step);

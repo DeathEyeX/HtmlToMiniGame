@@ -4,7 +4,7 @@ import {
   BufferAttribute, BufferGeometry, CircleGeometry, Color, ConeGeometry, CylinderGeometry,
   Fog, Group, Mesh, MeshBasicMaterial, PlaneGeometry, Scene, SphereGeometry,
   type PerspectiveCamera
-} from 'three-platformize';
+} from 'three';
 import { BASE_HALF, palette } from '../content';
 import { material } from './materials';
 

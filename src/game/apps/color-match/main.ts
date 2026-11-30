@@ -11,8 +11,7 @@ async function startColorMatch() {
     return match;
   }, {
     tag: '[ColorMatch]',
-    hudReadyMessage: 'Ready',
-    showHudErrorModal: true
+    hudReadyMessage: 'Ready'
   }, async () => {
     const { createColorMatchHud } = await import('../../common/color-match/ColorMatchHud');
     return (stage, width, height) => {

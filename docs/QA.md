@@ -21,6 +21,8 @@
 
 ## 2. 画布、GLB 与 Draco
 
+当前 Three.js r187 目标统一使用原生 WebGL2。下表保留 r133 期间的故障背景和当时的处理。当前适配、构建和待验路径见 [Three.js r187 升级](development/framework.md#threejs-r187-升级)。
+
 | 编号 | 现象与证据 | 处理和当前状态 |
 | --- | --- | --- |
 | QA-01 | 网页版的标准 DOM、第二张上屏 Canvas、现代 Three.js 官方 Draco Worker 路径依赖浏览器环境。微信早期曾试用手动环境补丁、`MiniProgramDRACOLoader`、包内 GLB 和 WASM wrapper。 | 微信使用原生 Canvas 和 `three-platformize` 的 WebGL1 适配。Three 渲染之后在同一上下文绘制 Pixi。旧实验及浏览器原型的双画布、Sky/PMREM 属于历史路径。 |

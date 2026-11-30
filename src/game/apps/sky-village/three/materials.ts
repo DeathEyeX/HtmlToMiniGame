@@ -1,4 +1,4 @@
-import { MeshBasicMaterial, MeshLambertMaterial } from 'three-platformize';
+import { MeshBasicMaterial, MeshLambertMaterial } from 'three';
 import { palette } from '../game/config';
 
 // 全场景共用一套材质，避免逐栋房屋创建材质而打断批处理。

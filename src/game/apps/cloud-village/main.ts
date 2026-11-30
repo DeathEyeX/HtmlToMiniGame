@@ -13,7 +13,7 @@ async function startCloudVillage() {
   const session = createSession();
   let hud: ReturnType<typeof createCloudVillageHud> | undefined;
   await startGame(scene => createCloudVillageScene(scene, session, delta => hud?.onFrame(delta)), {
-    tag, hudReadyMessage: 'Ready', showHudErrorModal: true
+    tag, hudReadyMessage: 'Ready'
   }, async () => {
     const [{ createCloudVillageHud }, glyphs] = await Promise.all([
       import('./hud/CloudVillageHud'),

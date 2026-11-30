@@ -1,4 +1,4 @@
-import * as THREE from 'three-platformize';
+import * as THREE from 'three';
 import type { Point3 } from '../content';
 import { random } from './palette';
 
@@ -189,7 +189,7 @@ export function createOcean(decks: Waterline[], floating: Waterline[]) {
         float alpha = mix(0.90, 0.62, proximity);
         alpha = mix(alpha, alpha * .42, reveal * (1.0 - smoothstep(0.0, 16.0, length(p))));
         gl_FragColor = vec4(water, alpha);
-        #include <encodings_fragment>
+        #include <colorspace_fragment>
       }
     `
   });

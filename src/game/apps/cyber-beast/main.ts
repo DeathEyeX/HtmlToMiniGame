@@ -13,8 +13,7 @@ async function startExhibit() {
     return exhibit;
   }, {
     tag,
-    hudReadyMessage: 'Exhibit controls ready',
-    showHudErrorModal: true
+    hudReadyMessage: 'Exhibit controls ready'
   }, async () => {
     const [{ createExhibitHud }, labels] = await Promise.all([
       import('./hud/exhibitHud'),

@@ -1,4 +1,4 @@
-import * as THREE from 'three-platformize';
+import * as THREE from 'three';
 import { createMeshKit, type Position } from './meshKit';
 import { createLeg, stepLeg } from './walkRig';
 
@@ -17,7 +17,7 @@ export function createBeast() {
   root.add(beast);
   const legs: { leg: ReturnType<typeof createLeg>; phase: number }[] = [];
   const { add, box, joint, link, cable } = createMeshKit();
-  const painted = (color: number) => new THREE.Color(color).convertSRGBToLinear();
+  const painted = (color: number) => new THREE.Color(color);
   const metal = (color: number, metalness = .5, roughness = .39) =>
     new THREE.MeshStandardMaterial({ color: painted(color), metalness, roughness });
   const frame = metal(metals.frame);

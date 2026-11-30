@@ -30,12 +30,11 @@ export type CreateHudView = (stage: Container, width: number, height: number) =>
 
 export async function createHud(
   canvas: ReturnType<typeof wx.createCanvas>,
-  context: WebGLRenderingContext | WebGL2RenderingContext,
+  context: WebGL2RenderingContext,
   width: number,
   height: number,
   resolution: number,
-  createView?: CreateHudView,
-  webGLVersion: 1 | 2 = 1
+  createView?: CreateHudView
 ) {
   DOMAdapter.set({
     ...DOMAdapter.get(),
@@ -50,15 +49,16 @@ export async function createHud(
     getBaseUrl: () => 'https://minigame.invalid/',
     getFontFaceSet: () => null,
     getWebGLRenderingContext: () => ({
-      // The native context may not expose a browser WebGL constructor.
-      [Symbol.hasInstance]: (value: unknown) => webGLVersion === 1 && value === context
+      // Pixi uses instanceof to identify WebGL1. The verified native WebGL2
+      // context does not need a browser WebGLRenderingContext constructor.
+      [Symbol.hasInstance]: () => false
     }) as unknown as typeof WebGLRenderingContext
   });
 
   const renderer = new WebGLRenderer();
   await renderer.init({
     canvas: canvas as unknown as ICanvas,
-    context: context as WebGL2RenderingContext,
+    context,
     width,
     height,
     resolution,
@@ -66,12 +66,10 @@ export async function createHud(
     // Load only the graphics extension, with input owned by wx.
     skipExtensionImports: true
   });
-  if (webGLVersion === 2) {
-    if (renderer.context.webGLVersion !== 2 || renderer.gl !== context) {
-      throw new Error('Pixi did not adopt the shared WebGL2 context');
-    }
-    console.log('[WebGL2] Pixi WebGL version', renderer.context.webGLVersion);
+  if (renderer.context.webGLVersion !== 2 || renderer.gl !== context) {
+    throw new Error('Pixi did not adopt the shared WebGL2 context');
   }
+  console.log('[WebGL2] Pixi WebGL version', renderer.context.webGLVersion);
 
   const stage = new Container();
   const view = await createView?.(stage, width, height);

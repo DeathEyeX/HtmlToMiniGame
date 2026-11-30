@@ -1,17 +1,15 @@
-import {
-  Color, type PerspectiveCamera, PLATFORM, Scene, WebGL1Renderer, type WebGLRenderer
-} from 'three-platformize';
-import type { OrbitControls } from 'three-platformize/examples/jsm/controls/OrbitControls';
+import { Color, type PerspectiveCamera, Scene, type WebGLRenderer } from 'three';
+import type { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { WechatPlatform, type RoutedTouchEvent } from '../platform/WechatPlatform';
+import { createWebGL2Renderer } from '../rendering/createWebGL2Renderer';
 import { loadHud } from '../ui/loadHud';
 import type { CreateHudView, HudControlBounds } from '../ui/PixiHud';
 
-declare const GAME_RENDERER: 'webgl1' | 'webgl2';
 declare const GAME_BROWSER_CHECK: boolean;
 
 type BrowserCheckGlobal = typeof globalThis & {
   __miniGameBrowserCheck?: {
-    webGLVersion: 1 | 2;
+    webGLVersion: 2;
     inspectControls: () => readonly HudControlBounds[] | undefined;
   };
 };
@@ -24,7 +22,7 @@ interface SceneSetup {
   update(delta: number): void;
   afterRender?(): void;
   dispose?(): void;
-  renderSettings?: Partial<Pick<WebGLRenderer, 'outputEncoding' | 'toneMapping' | 'toneMappingExposure' | 'physicallyCorrectLights'>>;
+  renderSettings?: Partial<Pick<WebGLRenderer, 'outputColorSpace' | 'toneMapping' | 'toneMappingExposure'>>;
   shadowSettings?: Partial<Pick<WebGLRenderer['shadowMap'], 'enabled' | 'type' | 'autoUpdate' | 'needsUpdate'>>;
 }
 
@@ -39,7 +37,6 @@ type CreateScene = (...args: Parameters<CreateLocalScene>) => SceneSetup | Promi
 interface StartupDiagnostics {
   tag: string;
   hudReadyMessage: string;
-  showHudErrorModal: boolean;
 }
 
 function screenSize() {
@@ -50,21 +47,15 @@ function screenSize() {
 export async function startGame(
   createScene: CreateScene, diagnostics: StartupDiagnostics, loadHudView?: () => Promise<CreateHudView>
 ) {
-  const { tag, hudReadyMessage, showHudErrorModal } = diagnostics;
+  const { tag, hudReadyMessage } = diagnostics;
   const canvas = wx.createCanvas();
   const platform = new WechatPlatform(canvas);
-  PLATFORM.set(platform);
   const element = canvas as unknown as HTMLCanvasElement;
-  const renderer = typeof GAME_RENDERER !== 'undefined' && GAME_RENDERER === 'webgl2'
-    ? (await import('../rendering/createWebGL2Renderer')).createWebGL2Renderer(element)
-    : new WebGL1Renderer({ canvas: element, antialias: true, alpha: false });
-  const gl = renderer.getContext();
-  const webGLVersion = renderer.capabilities.isWebGL2 ? 2 : 1;
+  const { renderer, context: gl } = createWebGL2Renderer(element);
   const defaultRenderSettings = {
-    outputEncoding: renderer.outputEncoding,
+    outputColorSpace: renderer.outputColorSpace,
     toneMapping: renderer.toneMapping,
-    toneMappingExposure: renderer.toneMappingExposure,
-    physicallyCorrectLights: renderer.physicallyCorrectLights
+    toneMappingExposure: renderer.toneMappingExposure
   };
   const shadowMap = renderer.shadowMap;
   const defaultShadowSettings = shadowMap && {
@@ -98,15 +89,14 @@ export async function startGame(
   function resize() {
     fitCamera();
     renderer.setPixelRatio(viewport.resolution);
-    renderer.setSize(viewport.width, viewport.height);
+    // Canvas 尺寸由小游戏视口管理，原生 Canvas 没有可写的 CSS 样式。
+    renderer.setSize(viewport.width, viewport.height, false);
     hud?.resize(viewport.width, viewport.height, viewport.resolution);
   }
 
   function reportHudError(title: string, error: unknown) {
     console.error(`${tag} ${title}`, error);
-    if (showHudErrorModal || webGLVersion === 2) {
-      wx.showModal({ title, content: String(error), showCancel: false });
-    }
+    wx.showModal({ title, content: String(error), showCancel: false });
   }
 
   applySceneSettings();
@@ -124,8 +114,8 @@ export async function startGame(
 
   let frame: number | undefined;
   let previousTime: number | undefined;
-  let reportFirstThreeFrame = webGLVersion === 2;
-  let reportFirstPixiFrame = webGLVersion === 2;
+  let reportFirstThreeFrame = true;
+  let reportFirstPixiFrame = true;
   function reportFrame(engine: string) {
     const error = gl.getError();
     if (error !== gl.NO_ERROR) console.error(`[WebGL2] ${engine} first frame GL error`, error);
@@ -157,7 +147,7 @@ export async function startGame(
             // 网页冒烟检查在 Three 和 Pixi 都提交首帧后再截图。
             const error = gl.getError();
             if (error !== gl.NO_ERROR) throw new Error(`浏览器首帧 WebGL 错误 ${error}`);
-            browser.__miniGameBrowserCheck = { webGLVersion, inspectControls: () => hud?.inspectControls?.() };
+            browser.__miniGameBrowserCheck = { webGLVersion: 2, inspectControls: () => hud?.inspectControls?.() };
           }
         }
       } catch (error) {
@@ -180,7 +170,7 @@ export async function startGame(
 
   const { width, height, resolution } = viewport;
   try {
-    const overlay = await loadHud(canvas, gl, width, height, resolution, loadHudView, webGLVersion);
+    const overlay = await loadHud(canvas, gl, width, height, resolution, loadHudView);
     overlay.resize(viewport.width, viewport.height, viewport.resolution);
     hud = overlay;
     platform.hud = overlay;

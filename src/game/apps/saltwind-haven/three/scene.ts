@@ -1,4 +1,4 @@
-import * as THREE from 'three-platformize';
+import * as THREE from 'three';
 import { buildings, zones, type ZoneId } from '../content';
 import { createOrbit } from './camera';
 import { buildDecks } from './decks';
@@ -83,7 +83,7 @@ export function createHaven(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
       const z = Math.sin(angle) * dist + (r() - .5) * 3;
       const scale = .28 + r() * .72;
       const hex = coralColors[Math.floor(r() * coralColors.length)];
-      tmpColor.setHex(hex).convertSRGBToLinear();
+      tmpColor.setHex(hex);
       const lumps = 2 + Math.floor(r() * 3);
       for (let j = 0; j < lumps; j++) {
         if (idx2 >= instanceCount) break;
@@ -166,8 +166,8 @@ export function createHaven(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
   motion.forEach(item => item.update?.(0));
   return {
     camera: orbit.camera, resize: orbit.resize, touch: orbit.touch, view: orbit.view, changeZoom: orbit.changeZoom,
-    renderSettings: { outputEncoding: THREE.sRGBEncoding },
-    shadowSettings: { enabled: true, type: THREE.PCFSoftShadowMap, autoUpdate: false, needsUpdate: true },
+    renderSettings: { outputColorSpace: THREE.SRGBColorSpace },
+    shadowSettings: { enabled: true, type: THREE.PCFShadowMap, autoUpdate: false, needsUpdate: true },
     update(delta: number) {
       time += delta;
       orbit.update(delta);

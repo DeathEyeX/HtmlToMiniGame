@@ -1,4 +1,4 @@
-import * as THREE from 'three-platformize';
+import * as THREE from 'three';
 import { createMeshKit } from './meshKit';
 
 const floorLevel = -.18;
@@ -7,7 +7,7 @@ const quarterTurn = Math.PI / 2;
 
 export function createStage(scene: THREE.Scene) {
   const { add, box } = createMeshKit();
-  const painted = (color: number) => new THREE.Color(color).convertSRGBToLinear();
+  const painted = (color: number) => new THREE.Color(color);
   const steel = new THREE.MeshStandardMaterial({ color: painted(0x253043), metalness: .42, roughness: .48 });
   const panel = new THREE.MeshStandardMaterial({ color: painted(0x182535), metalness: .28, roughness: .64 });
   const bevel = new THREE.MeshStandardMaterial({ color: painted(0x485d78), metalness: .55, roughness: .4 });

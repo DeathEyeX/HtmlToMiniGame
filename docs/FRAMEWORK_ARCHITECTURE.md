@@ -43,11 +43,11 @@ dist/                            生成的 bundle 和选定素材
 
 `scripts/targets.json` 对每个目标指定一个入口。本地执行 `npm.cmd run build:list` 查入口，使用 `npm.cmd run build:target -- <目标名>` 构建。每目标类型检查只验证其入口的依赖和项目声明，`npm.cmd run typecheck` 执行全仓检查。产物固定由 `game.js` 加载，微信工具切换目标时重新编译。[目标与命令](ARCHITECTURE_AND_USAGE.md#1-构建目标与命令)
 
-只有目标入口可达的代码进入 bundle。模型查看和 WebGL2 分别在需要的构建中装配。延迟 `import()` 用于推迟初始化，在单文件 IIFE 中仍属于同一产物。可按需从具体功能导入公共模块，避免全量注册产生额外依赖。[esbuild Tree Shaking](https://esbuild.github.io/api/#tree-shaking)
+只有目标入口可达的代码进入 bundle。模型查看和 Draco 在需要的构建中装配。延迟 `import()` 用于推迟初始化，在单文件 IIFE 中仍属于同一产物。可按需从具体功能导入公共模块，避免全量注册产生额外依赖。[esbuild Tree Shaking](https://esbuild.github.io/api/#tree-shaking)
 
 ## 3. 场景切换与失败恢复
 
-1. 每个应用通过 `startGame` 创建上屏 Canvas，使用同一 WebGL 上下文依次渲染 Three 与 Pixi。目标清单的 `renderer` 默认 `webgl1`，显式设置 `webgl2` 时由框架验证创建。模型材质和 Pixi 根据实际上下文选择对应版本。
+1. 每个应用通过 `startGame` 创建上屏 Canvas。框架先探测原生 WebGL2 绘制，再让 Three 与 Pixi 依次使用同一个上下文。Three 核心和扩展来自官方 `three` 包，微信 Canvas 和触摸仍由 `three-platformize` 的 `WechatGamePlatform` 接入。
 2. HUD 工厂在 `navigator` 与 `performance` 兼容处理之后、Pixi 渲染器初始化之前加载。保留 `globalThis.Intl`、`globalThis.performance` 构建映射。需要注册 BitmapText 等 Pixi 扩展时，通过 HUD 加载回调引入。
 3. 手势在按下时由 HUD 决定是否接管。命中的控件处理拖动、释放和取消，3D 区域的手势交给场景的自定义触摸回调或 OrbitControls。`switchScene` 负责换场景并调用旧场景的释放函数，业务拥有自己的 HUD 及退出动作。
 4. 模型通过场景描述获取 URL、缓存键和版本。保留纯 JS Draco、内嵌图片、取消、失败重试、热缓存和旧场景资源清理。模型退出后，迟到回调只负责清理。
@@ -78,7 +78,7 @@ dist/                            生成的 bundle 和选定素材
 ### 6.2 易用性边界
 
 - **入口可定位。** 目录名和构建目标一一对应，组合版本在同一应用目录，命令输出显示实际入口与素材。
-- **复用可验证。** 多目标引用才提到 `common`。例如首页的工具栏只随 `showcase`，轻量目标的依赖图排除了模型 HUD、GLB／Draco 和 WebGL2 探针。
+- **复用可验证。** 多目标引用才提到 `common`。例如首页的工具栏只随 `showcase`，轻量目标的依赖图排除了模型 HUD 和 GLB／Draco。
 - **渲染 API 的使用门槛。** 新场景实现相机、控制器、逐帧更新和释放，HUD 处理命中与手势。已有两个可直接照用的独立应用，较复杂 UI 仍需常规 Pixi 调试与微信端验证。
 - **资源需要声明。** 目标通过 `assets`、`packagedResources` 和 `runtimeResources` 明确其素材范围。 [AI 业务开发工作流](AGENT_WORKFLOW.md#3-声明主包和运行资源)
 - **发布准备。** 在正式项目中换 AppID、接入合法 HTTPS 域名并完成实测后，才能形成该项目的发布验收记录。
@@ -87,4 +87,4 @@ dist/                            生成的 bundle 和选定素材
 
 下一步可增加交互式开发菜单。从 `scripts/targets.json` 读取目标，按业务和诊断分组显示可读名称，选择后调用同一个构建器，并显示实际入口及产物。自动化和正式发布通过 `build:target` 传入确认的目标名。应用内的多场景切换由该应用自己的导航提供。
 
-菜单可以同时展示目标的 `renderer`。当前命令 `build:list` 已显示目标、渲染器和入口。WebGL2 构建映射与框架的启动分支读取同一个 `renderer` 值。[入口与渲染配置](ARCHITECTURE_AND_USAGE.md#11-入口与渲染配置)
+命令 `build:list` 显示目标、固定的 WebGL2 渲染器和入口。目标配置中已有的 `renderer` 或 `webgl2` 字段可直接删除。 [入口与渲染配置](ARCHITECTURE_AND_USAGE.md#11-入口与渲染配置)

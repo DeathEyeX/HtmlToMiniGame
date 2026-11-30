@@ -1,5 +1,39 @@
 # 共享框架开发记录
 
+## Three.js r187 升级
+
+**范围**　2026-11-30，共享框架和全部 19 个目标。
+
+**依据**　旧构建由 `three-platformize@1.133.3` 提供 r133。官方 `three@0.187.0` 的 WebGLRenderer 要求 WebGL2，项目已有上屏 Canvas 原生绘制探针。 [Three.js r187](https://github.com/mrdoob/three.js/releases/tag/r187)
+
+**改动**　锁定官方 Three.js 及类型声明，与原 `WechatGamePlatform` 一起打包。原适配层提供 Canvas 和微信触摸，项目补齐新版 OrbitControls 的监听与释放，以及 GLB 加载所需的浏览器 API。各目标共用 WebGL2 启动路径和 Pixi 上下文。迁移场景的色彩空间、阴影、HDR、几何合并和 Draco 调用，HTML 迁移工具按 r187 检查 API。
+
+**验证**　全仓类型检查通过。Edge 的 19 个目标首帧通过。手机视口核对了 `nohara-house` 的 HUD 命中与 `ocean-shelter` 的模型、贴图和 HDR。桌面 `webgl2-model` 解出 71 个网格、193,125 个顶点和 `Take 001`，Three 和 Pixi 均记录 `GL_NO_ERROR`。78 项自动回归通过 76 项，覆盖无 DOM 的 GLB 内嵌贴图、OrbitControls 释放、共享上下文和构建依赖。两项失败的 `mistport` 战斗时序用例在升级前已出现。
+
+**微信交接**　工作区默认产物为 `cloud-village`。独立构建提供 `webgl2`、`webgl2-model` 和默认分包模式的 `ocean-shelter`。在微信开发者工具先检查原生探针、触摸与 HUD，再验证模型、贴图、动画和分包。模拟器、预览和真机本次待验。 [WebGL2 专项诊断](../ARCHITECTURE_AND_USAGE.md#36-webgl2-专项诊断)
+
+### 弱引用兼容与外部模型缓冲区
+
+**范围**　2026-11-30，Three.js r187 的微信运行时和 glTF 资源加载。
+
+**依据**　模拟缺少 `WeakRef` 或 `FinalizationRegistry` 时，原生 WebGL2 绘制通过，Three 无法完成首帧。缺少浏览器 `Request` 时，r187 的 glTF 外部缓冲区加载失败。分别用旧宿主模拟和外置 `.bin` 模型复现。
+
+**改动**　构建时为 Three 资源追踪注入原生弱引用或显式释放后备实现。后备引用会持有资源直到图形对象或渲染器调用 `dispose()`。模型解析器从相同的分包或下载源读取外部缓冲区，远程模型使用原模型 URL 解析依赖，下载取消沿用模型加载尝试的取消信号。 [渲染资源引用](../../src/framework/rendering/threeWebGLReferences.js) · [模型缓冲区桥接](../../src/framework/assets/model/createRuntimeGLTFLoader.ts)
+
+**验证**　全仓类型检查通过。83 项回归通过 81 项，另两项为已知的 `mistport` 战斗时序失败。Edge 在两个弱引用 API 都可用、分别缺少、同时缺少时均通过 WebGL2 首帧，几何体与纹理释放后计数回到基线。复测真实 Draco 模型、海上避难所首帧和云端筑村与盐风庇护所的点击。无浏览器 API 的测试验证分包与远程外部 `.bin`、base64 缓冲区及取消下载。
+
+**微信交接**　默认目标为 `cloud-village`。独立产物为 `webgl2`、`webgl2-model` 和 `ocean-shelter`，海上避难所有分包和示例远程 URL 两种产物。开发者工具验收依次检查首帧、HUD 点按、模型及分包，目标设备的前后台与低版本 JS 环境待实测。
+
+### 固定 WebGL2 启动路径
+
+**范围**　2026-11-30，目标清单、HTML 迁移与共享 HUD 初始化。
+
+**改动**　移除目标和迁移文件中的渲染器选择。构建清单、报告和浏览器验收仍记录 WebGL2。Three 和 Pixi 直接使用同一个经探针验证的 WebGL2 对象，HUD 初始化只接收 WebGL2。保留 `webgl2` 与 `webgl2-model` 两个诊断目标。
+
+**验证**　全仓类型检查通过，83 项回归通过 81 项，另两项是原有的 `mistport` 战斗时序失败。19 个目标均完成内存构建，旧配置字段收到明确错误，HTML 迁移生成的目标直接登记入口和资源。Edge 复测了模拟微信环境缺少浏览器 WebGL 构造器时的共享首帧、真实 Draco 模型以及云端筑村与盐风庇护所的点击。
+
+**交接**　工作区默认产物为 `cloud-village`，两个 WebGL2 诊断目标已生成独立微信产物。开发者工具复验云端筑村开始、暂停和继续，随后可用诊断目标核对同帧绘制和模型资源。
+
 ## 共享场景运行时
 
 **范围**　2026-11-23，为 `ocean-shelter` 接入自定义相机和舱室阴影，源码基线可查 `d845c47`。
@@ -7,6 +41,16 @@
 **改动**　`SceneSetup` 提供可选的 `controls`、`touch(event)`、`resize` 和 `afterRender`，并支持场景级物理光照与阴影配置。HUD 命中后持有整段手势。未被 HUD 接管的触摸可交给场景自定义处理，含原生 `touchcancel`。框架继续提供 OrbitControls 的平台桥。场景换入时先应用默认渲染设置，再应用场景配置。Three.js 完成绘制后调用 `afterRender`，随后绘制 Pixi HUD。 [场景运行时](../../src/framework/runtime/startGame.ts) · [触摸桥](../../src/framework/platform/WechatPlatform.ts)
 
 **验证**　输入回归验证 HUD 的手势所有权、场景收到取消和 OrbitControls 回退。运行时回归验证场景切换及前后台共用一条帧循环。更改任何一个钩子时，参考 [输入测试](../../tests/platform-input.test.cjs) 和 [运行时测试](../../tests/runtime-startup.test.cjs)。
+
+### 触摸事件类型兼容
+
+**范围**　2026-11-30，微信触摸分流。`cloud-village` 在开发者工具显示「开始建造」但点击无反应，`saltwind-haven` 用作对照。
+
+**定位**　原 `three-platformize` 把开始、移动和结束交给同一回调。微信的回调结果类型声明只包含触点列表和时间戳，网页模拟额外填入 `type`。本地移除该字段后，稳定复现云端筑村首屏可见但无法开始，控制台无错误。
+
+**改动**　共享触摸桥在缺少 `type` 时按触点标识的加入、移动和离开恢复事件阶段，显式的取消事件仍由取消回调传递。 [微信触摸桥](../../src/framework/platform/WechatPlatform.ts)
+
+**验证**　全仓类型检查通过，79 项回归通过 77 项，另两项是已知的 `mistport` 战斗时序失败。Edge 在有和无 `type` 两种回调下均验证了云端筑村开始、暂停、继续，以及盐风庇护所净屏和恢复。工作区默认构建为 `cloud-village`，`saltwind-haven` 独立包位于 `.build/releases/saltwind-haven/wechat/`。开发者已确认微信开发者工具可点击云端筑村的「开始建造」。
 
 ## 主包与运行时资源
 
@@ -33,6 +77,16 @@
 **改动**　在父工作区添加只指向本工程的指引，并在项目 README 给出推荐的启动目录。工作流增加 App 资源模式切换、双模式验收和并行联调的构建分工。九个目标及 22 项测试保留为历史快照，当前清单从构建命令查询。 [项目入口](../../README.md) · [开发工作流](../AGENT_WORKFLOW.md) · [构建快照](../ARCHITECTURE_AND_USAGE.md#13-2026-11-23-构建快照)
 
 **验证**　父目录和项目内两份指引都链接到同一工作流。106 个本地链接及锚点通过检查。`npm.cmd run build:list` 列出 10 个目标，`npm.cmd run typecheck` 和 `npm.cmd test` 通过，共 26 项自动测试。本次为文档更新，微信端验证沿用对应功能记录。
+
+### PixiJS 官方技能
+
+**范围**　2026-11-30，PixiJS 开发、审查和故障排查流程。
+
+**依据**　项目安装的 `pixi.js` 8.23.0 随包提供 `node_modules/pixi.js/skills/pixijs/SKILL.md` 及其参考文档。原工作流没有要求 Agent 在处理 PixiJS 任务时读取它们。
+
+**改动**　在项目指引和工作流加入读取步骤。按任务查官方技能索引和相关参考文档，使用示例时遵循项目的渲染、输入和资源约定。 [项目指引](../../AGENTS.md) · [PixiJS 开发前检查](../AGENT_WORKFLOW.md#pixijs-开发前检查)
+
+**验证**　核对本地技能、事件与渲染器参考文档和新增链接。此次只更新开发文档。
 
 ### App 目录与注释
 

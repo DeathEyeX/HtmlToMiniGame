@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · English
 
-HtmlToMiniGame is a TypeScript project for porting interactive web prototypes to WeChat Mini Games. It uses Three.js (`three-platformize`) for 3D scenes and PixiJS for the HUD. A shared runtime manages the canvas, WebGL context, frame loop, and input routing. Each app can run independently in a browser preview or be built as a WeChat Mini Game.
+HtmlToMiniGame is a TypeScript project for porting interactive web prototypes to WeChat Mini Games. Three.js renders the 3D scenes, PixiJS renders the HUD, and `three-platformize` provides the WeChat platform adapter. A shared runtime manages the canvas, WebGL2 context, frame loop, and input routing. Each app can run independently in a browser preview or be built as a WeChat Mini Game.
 
 ## Quick start
 
@@ -67,7 +67,7 @@ Run `npm run build:list` for the full list. Running the three model examples req
 | [`media/`](media/) | HUD atlases, models, textures, and other source assets |
 | [`scripts/targets.json`](scripts/targets.json) | Target entry points, WebGL modes, and asset declarations |
 
-To add an app, use `startGame` in `src/game/apps/<app-id>/main.ts` to assemble the scene and HUD, then register the target under the same ID in `scripts/targets.json`. WebGL1 is the default. Set the target’s `renderer` field to select WebGL2. [Adding apps and assets (Chinese)](docs/ARCHITECTURE_AND_USAGE.md#5-新增应用和素材)
+To add an app, use `startGame` in `src/game/apps/<app-id>/main.ts` to assemble the scene and HUD, then register the target under the same ID in `scripts/targets.json`. The framework initializes WebGL2 for every target. [Adding apps and assets (Chinese)](docs/ARCHITECTURE_AND_USAGE.md#5-新增应用和素材)
 
 `packagedResources` ship in the main WeChat package, and `runtimeResources` ship in a WeChat subpackage by default. To build `ocean-shelter` with remote assets, host the contents of `media/ocean-shelter/runtime/` with the directory structure intact. Replace the example URL with your asset directory URL. [Runtime asset configuration (Chinese)](docs/ARCHITECTURE_AND_USAGE.md#运行时资源)
 

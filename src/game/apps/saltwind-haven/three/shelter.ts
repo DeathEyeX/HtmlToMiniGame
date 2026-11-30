@@ -1,4 +1,4 @@
-import * as THREE from 'three-platformize';
+import * as THREE from 'three';
 import type { Point3 } from '../content';
 import { crate, line, planks, railing, stairs } from './decks';
 import { child, cream, iron, rng, rope, rust, swatch, timber, wood, type Model, type Tools } from './model';

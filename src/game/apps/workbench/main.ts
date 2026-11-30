@@ -9,8 +9,7 @@ async function startWorkbench() {
     return workbench;
   }, {
     tag: '[Workbench]',
-    hudReadyMessage: 'Ready',
-    showHudErrorModal: true
+    hudReadyMessage: 'Ready'
   }, async () => {
     const { createWorkbenchHud } = await import('../../common/workbench/WorkbenchHud');
     return (stage, width, height) => createWorkbenchHud(stage, width, height, workbench);

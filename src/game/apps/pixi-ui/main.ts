@@ -6,8 +6,7 @@ function startPixiUI() {
   // The HUD callback imports Pixi after the runtime installs the WeChat shims.
   return startGame((scene, _renderer, canvas) => createCubeScene(scene, canvas), {
     tag: '[PixiUI]',
-    hudReadyMessage: 'Three and Pixi initialized',
-    showHudErrorModal: true
+    hudReadyMessage: 'Three and Pixi initialized'
   }, async () => (await import('./hud/pixiUI')).createPixiUIDiagnostics);
 }
 

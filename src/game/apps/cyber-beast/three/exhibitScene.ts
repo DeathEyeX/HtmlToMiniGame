@@ -1,4 +1,4 @@
-import * as THREE from 'three-platformize';
+import * as THREE from 'three';
 import type { RoutedTouchEvent } from '../../../../framework/platform/WechatPlatform';
 import { createBeast } from './beast';
 import { createStage, deckHeight } from './stage';
@@ -84,7 +84,7 @@ export function createExhibitScene(scene: THREE.Scene) {
   return {
     camera,
     renderSettings: {
-      outputEncoding: THREE.sRGBEncoding,
+      outputColorSpace: THREE.SRGBColorSpace,
       toneMapping: THREE.ACESFilmicToneMapping,
       toneMappingExposure: 1.05
     },

@@ -10,6 +10,7 @@ test('report keeps ocean HUD in the main package and accounts for local and remo
   const local = createBuildReport('ocean-shelter');
   const remote = createBuildReport('ocean-shelter', 'https://example.invalid/ocean');
   assert.equal(local.passed, true, JSON.stringify(local.errors));
+  assert.equal(local.renderer, 'webgl2');
   assert.equal(remote.passed, true, JSON.stringify(remote.errors));
   assert.equal(local.resourceMode, 'subpackage');
   assert.equal(remote.resourceMode, 'remote');
@@ -21,6 +22,7 @@ test('report keeps ocean HUD in the main package and accounts for local and remo
   assert(local.main.largest.some(file => file.file === 'dist/resources/packaged/ocean-shelter/ui/ui-glyphs.png'));
   assert(remote.main.largest.some(file => file.file === 'dist/resources/packaged/ocean-shelter/ui/ui-glyphs.png'));
   assert(local.bundle.groups.some(group => group.group === 'node_modules/three-platformize'));
+  assert(local.bundle.groups.some(group => group.group === 'node_modules/three'));
   assert.deepEqual(local.references, remote.references);
   assert.deepEqual(fs.readFileSync('game.json'), gameConfig);
   assert.deepEqual(fs.readFileSync('dist/game.bundle.js'), originalBundle);

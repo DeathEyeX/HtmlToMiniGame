@@ -13,8 +13,7 @@ async function startHouse() {
   const character = await resources.loadImage('characters/shinnosuke.png');
   const game = await startGame(scene => createHouseScene(scene, 'exterior', character), {
     tag: '[NoharaHouse]',
-    hudReadyMessage: 'Room selector ready',
-    showHudErrorModal: true
+    hudReadyMessage: 'Room selector ready'
   }, async () => {
     const [{ createHouseHud }, page] = await Promise.all([
       import('./hud/houseHud'),

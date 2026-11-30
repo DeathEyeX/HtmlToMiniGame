@@ -4,7 +4,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 const { buildSync } = require('esbuild');
 const { Container } = require('pixi.js');
-const { Scene } = require('three-platformize');
+const { Scene } = require('three');
 
 const app = 'src/game/apps/nohara-house';
 const { outputFiles: [bundle] } = buildSync({
@@ -14,7 +14,7 @@ const { outputFiles: [bundle] } = buildSync({
   },
   bundle: true,
   format: 'cjs',
-  external: ['pixi.js', 'three-platformize'],
+  external: ['pixi.js', 'three'],
   write: false
 });
 const png = fs.readFileSync('media/nohara-house/packaged/ui/labels.png');

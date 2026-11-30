@@ -43,7 +43,6 @@ CSS 会出现在报告中。HTML 控件、浏览器专属调用和额外渲染�
 ~~~json
 {
   "id": "my-scene",
-  "renderer": "webgl1",
   "packagedResources": "assets/ui",
   "runtimeResources": "assets/scene"
 }
@@ -110,7 +109,7 @@ npm.cmd run build:target -- ocean-shelter --isolated --runtime-url https://asset
 
 各目录可以并存。同一 App、同一模式重新构建时，目录内文件按本次生成清单更新。独立微信项目使用仓库的 `project.config.json`，开发者在导入时可选择有权限的 AppID。日常联调可继续用 `dev:web` 和默认的 `build:target`。
 
-Web 导出沿用目标的 WebGL 模式、入口、浏览器平台适配和素材清单。`model-viewer`、`showcase-model` 和 `webgl2-model` 需要同级 `WechatAssetServer/model.glb`，导出时将模型一并打包。示例用下列命令在本机检查子目录部署，访问 `http://127.0.0.1:8080/ocean-shelter/web/`。
+Web 导出沿用目标入口、浏览器平台适配和素材清单，由框架统一初始化 WebGL2。`model-viewer`、`showcase-model` 和 `webgl2-model` 需要同级 `WechatAssetServer/model.glb`，导出时将模型一并打包。示例用下列命令在本机检查子目录部署，访问 `http://127.0.0.1:8080/ocean-shelter/web/`。
 
 ~~~powershell
 python -m http.server 8080 --bind 127.0.0.1 --directory .build/releases

@@ -3,8 +3,7 @@ const path = require('node:path');
 const { parseArgs } = require('node:util');
 const { buildSync } = require('esbuild');
 const ts = require('typescript');
-const targetThree = require('three-platformize');
-const { typecheck, entryBuildOptions } = require('./build.cjs');
+const { typecheck, entryBuildOptions, renderer } = require('./build.cjs');
 
 const root = fs.realpathSync(path.resolve(__dirname, '..'));
 const extensions = ['.ts', '.js', '.mjs'];
@@ -16,7 +15,7 @@ const viewportBindings = new Set(['innerWidth', 'innerHeight', 'devicePixelRatio
 const inputBindings = new Set(['addEventListener', 'removeEventListener', 'setPointerCapture', 'releasePointerCapture']);
 const domEvents = /^(?:pointer\w+|mouse\w+|touch\w+|key\w+|wheel|click|contextmenu|resize)$/u;
 const issueCategories = {
-  APP_ID: 'config', RENDERER: 'config', ASSET_PATH: 'config',
+  APP_ID: 'config', ASSET_PATH: 'config',
   HTML_HUD: 'hud', CSS_LAYOUT: 'hud', HTML_BEHAVIOR: 'hud', PLATFORM_API: 'platform',
   SCENE_FACTORY: 'scene', RENDERER_OWNER: 'rendering', VIEWPORT_API: 'rendering',
   INPUT_API: 'input', CANVAS_CREATION: 'texture', THREE_VERSION: 'three', THREE_API: 'three'
@@ -48,6 +47,11 @@ function modulePath(directory, specifier, from = '') {
 }
 
 async function scanPrototype(entryFile, config = {}) {
+  if (!config || typeof config !== 'object' || Array.isArray(config)
+    || Object.keys(config).some(key => !['id', 'packagedResources', 'runtimeResources'].includes(key))) {
+    throw new Error('迁移配置只支持 id、packagedResources 和 runtimeResources。WebGL2 由框架统一初始化。');
+  }
+  const targetThree = await import('three');
   const { parse } = await import('parse5');
   const input = fs.realpathSync(entryFile);
   const directory = path.dirname(input);
@@ -61,7 +65,6 @@ async function scanPrototype(entryFile, config = {}) {
   const defaultId = (/^index\.html?$/iu.test(htmlName) ? path.basename(directory) : path.parse(htmlName).name)
     .toLowerCase().replace(/[^a-z0-9]+/gu, '-').replace(/^-|-$/gu, '');
   const id = config.id ?? defaultId;
-  const renderer = config.renderer ?? 'webgl1';
 
   function issue(code, message, file = htmlName, line = 1, column = 1, severity = 'error') {
     issues.push({ severity, code, category: issueCategories[code] ?? 'module', file, line, column, message });
@@ -93,7 +96,6 @@ async function scanPrototype(entryFile, config = {}) {
   if (typeof id !== 'string' || id.length > 64 || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u.test(id)) {
     issue('APP_ID', '请在配置中设置以字母开头的小写 App ID，可用连字符分词。');
   }
-  if (!['webgl1', 'webgl2'].includes(renderer)) issue('RENDERER', 'renderer 必须为 webgl1 或 webgl2。');
   if (scripts.length !== 1 || !scripts[0]?.module) {
     issue('SCRIPT_ENTRY', '生成需要一个 <script type="module"> 入口。');
   }
@@ -124,8 +126,8 @@ async function scanPrototype(entryFile, config = {}) {
     };
     function checkThreeApi(member, offset) {
       if (Object.hasOwn(targetThree, member)) return;
-      const hint = member === 'SRGBColorSpace' && Object.hasOwn(targetThree, 'sRGBEncoding')
-        ? '请核对颜色贴图的 encoding 和 sRGBEncoding。' : '';
+      const hint = member === 'sRGBEncoding' || member === 'LinearEncoding'
+        ? '请迁移到 colorSpace，并区分颜色贴图与数据贴图。' : '';
       at('THREE_API', `本地 Three.js r${targetThree.REVISION} 缺少导出 ${member}。${hint}`, offset);
     }
     function rememberNamespace(alias) {
@@ -159,8 +161,8 @@ async function scanPrototype(entryFile, config = {}) {
           if (value === 'three' || value === 'three-platformize' || cdnRevision) {
             if (cdnRevision && cdnRevision !== targetThree.REVISION) {
               at('THREE_VERSION', `原型使用 Three.js r${cdnRevision}，本地 r${targetThree.REVISION}。请确认 API 和渲染差异后再替换 CDN 导入。`, offset);
-            } else if (value !== 'three-platformize') {
-              rewriteImport(specifier, 'three-platformize');
+            } else if (value !== 'three') {
+              rewriteImport(specifier, 'three');
             }
             if (ts.isImportDeclaration(node)) {
               const bindings = node.importClause?.namedBindings;
@@ -183,8 +185,10 @@ async function scanPrototype(entryFile, config = {}) {
               const declaration = ts.isAwaitExpression(node.parent) ? node.parent.parent : node.parent;
               if (ts.isVariableDeclaration(declaration)) rememberNamespace(declaration.name);
             }
-          } else if (value.startsWith('three/addons/') || value.startsWith('three/examples/jsm/')) {
-            rewriteImport(specifier, value.replace(/^three\/(?:addons\/|examples\/jsm\/)/u, 'three-platformize/examples/jsm/'));
+          } else if (/^(?:three\/(?:addons|examples\/jsm)|three-platformize\/examples\/jsm)\//u.test(value)) {
+            const addon = value.replace(/^(?:three\/(?:addons|examples\/jsm)|three-platformize\/examples\/jsm)\//u, 'three/addons/');
+            const normalized = addon.endsWith('.js') ? addon : addon + '.js';
+            if (normalized !== value) rewriteImport(specifier, normalized);
           } else if (value.startsWith('./') || value.startsWith('../')) {
             try {
               const dependency = modulePath(directory, value, name);
@@ -192,7 +196,7 @@ async function scanPrototype(entryFile, config = {}) {
             } catch (error) {
               at('MODULE_PATH', error.message, offset);
             }
-          } else if (value !== 'three-platformize' && !value.startsWith('three-platformize/examples/jsm/')) {
+          } else {
             at('EXTERNAL_MODULE', `${value} 需要单独适配。`, offset);
           }
         }
@@ -321,7 +325,7 @@ function appEntry(plan) {
   const hud = scaffold ? ", async () => (await import('./hud/prototypeHud')).createHud" : '';
   lines.push(
     `void startGame(${factory}, {`,
-    `  tag: '[${id}]', hudReadyMessage: 'HUD ready', showHudErrorModal: true`,
+    `  tag: '[${id}]', hudReadyMessage: 'HUD ready'`,
     `}${hud}).catch((error: unknown) => reportStartupError('[${id}]', '原型启动失败', error));`,
     ''
   );
@@ -329,7 +333,7 @@ function appEntry(plan) {
 }
 
 const scaffoldScene = [
-  "import { BoxGeometry, Mesh, MeshNormalMaterial, PerspectiveCamera, type Scene } from 'three-platformize';",
+  "import { BoxGeometry, Mesh, MeshNormalMaterial, PerspectiveCamera, type Scene } from 'three';",
   '',
   'export function createScene(scene: Scene) {',
   '  const camera = new PerspectiveCamera(45, 1, .1, 100);',
@@ -361,7 +365,7 @@ const scaffoldHud = [
 
 function applyMigration(plan) {
   if (plan.issues.some(({ severity }) => severity === 'error')) throw new Error('请先处理迁移报告中的错误。');
-  const { id, renderer, modules, resources } = plan;
+  const { id, modules, resources } = plan;
   const targetsFile = path.join(root, 'scripts', 'targets.json');
   const app = path.join(root, 'src', 'game', 'apps', id);
   const media = path.join(root, 'media', id);
@@ -393,7 +397,7 @@ function applyMigration(plan) {
     }
     fs.writeFileSync(path.join(appStage, 'main.ts'), appEntry(plan));
     const entry = `src/game/apps/${id}/main.ts`;
-    const target = { entry, renderer };
+    const target = { entry };
     for (const [kind, source] of Object.entries(resources)) {
       fs.cpSync(source, path.join(stage, 'media', kind), { recursive: true });
       target[`${kind}Resources`] = `${id}/${kind}`;
@@ -407,7 +411,7 @@ function applyMigration(plan) {
       committed.push(media);
     }
     typecheck(entry);
-    buildSync({ ...entryBuildOptions(entry, renderer), logLevel: 'silent' });
+    buildSync({ ...entryBuildOptions(entry), logLevel: 'silent' });
     if (fs.readFileSync(targetsFile, 'utf8') !== original) throw new Error('目标清单已被修改，请重新运行迁移。');
     const newline = original.includes('\r\n') ? '\r\n' : '\n';
     const targetText = JSON.stringify({ [id]: target }, null, 2).slice(1, -1).trimEnd().replaceAll('\n', newline);
@@ -434,10 +438,6 @@ async function main() {
     throw new Error('用法 npm run migrate:html -- <原型.html> [--config <迁移配置.json>] [--apply | --scaffold]');
   }
   const config = values.config ? JSON.parse(fs.readFileSync(values.config, 'utf8')) : {};
-  if (!config || typeof config !== 'object' || Array.isArray(config)
-    || Object.keys(config).some(key => !['id', 'renderer', 'packagedResources', 'runtimeResources'].includes(key))) {
-    throw new Error('迁移配置只支持 id、renderer、packagedResources 和 runtimeResources。');
-  }
   const plan = await scanPrototype(file, config);
   const { id, renderer, entry, modules, resources, references, issues, rewrites } = plan;
   const canApply = !issues.some(({ severity }) => severity === 'error');

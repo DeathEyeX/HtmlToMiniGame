@@ -11,6 +11,12 @@
 
 已有 HTML 原型时，可先用 `migrate:html` 生成迁移报告。首帧、HUD 命中区和构建资源也可用对应的本地命令检查。 [本地工具用法](LOCAL_TOOLS.md)
 
+### PixiJS 开发前检查
+
+涉及 Pixi HUD、资源、事件、渲染或性能的开发、审查和故障排查，先读取 `node_modules/pixi.js/skills/pixijs/SKILL.md`，再按技能索引打开本次涉及的 `references/` 文档。例如，修复 HUD 命中问题时读 `events.md`，排查 Three.js 与 PixiJS 共用 WebGL 上下文时读 `core-concepts.md` 及其渲染器章节。
+
+技能随当前安装的 `pixi.js` 依赖提供。若技能文件缺失，按 `package-lock.json` 锁定的版本查阅 PixiJS 官方文档，结合可用的本地类型声明核对 API。使用示例时遵循本项目的 `startGame` 装配、共享 Canvas 和帧循环、触摸分流及资源加载约定。
+
 ## 2. 按归属装配代码
 
 | 目录 | 归属 |
@@ -28,7 +34,7 @@ App 入口与场景切换的装配代码放在 App 根目录。App 自有的 Pix
 - 场景工厂提供 `camera` 和 `update(delta)`。相机交互可以使用 `controls` 或自定义 `touch(event)`。按需提供 `resize`、`afterRender`、`dispose` 和场景渲染设置。 [运行时接口](../src/framework/runtime/startGame.ts)
 - 通过 `startGame` 的 HUD 加载回调延迟引入 Pixi 模块和扩展，保留微信兼容处理的初始化顺序。框架管理一张上屏 Canvas 和一条帧循环，同一帧先绘制 Three.js，再绘制 Pixi HUD。 [HUD 装配](../src/framework/ui/loadHud.ts)
 - 触摸开始时由 HUD 或场景接管整段手势。按钮在有效释放时执行，拖动和取消由当前接管者处理。切换场景时，旧场景负责释放自己创建的资源，包括退出后才就绪的异步结果。 [微信触摸分流](../src/framework/platform/WechatPlatform.ts)
-- 渲染版本由目标的 `renderer` 配置选择，省略时使用 WebGL1。需要 WebGL2 的能力应在对应目标和设备上验证。 [渲染配置](ARCHITECTURE_AND_USAGE.md#11-入口与渲染配置)
+- 从 `three` 导入 3D API，通过 `three/addons/` 导入扩展。所有目标使用 WebGL2，框架负责验证原生绘制。按目标设备验收纹理、着色器和共享上下文行为。 [渲染配置](ARCHITECTURE_AND_USAGE.md#11-入口与渲染配置)
 
 ### 代码注释
 
@@ -38,7 +44,7 @@ App 入口与场景切换的装配代码放在 App 根目录。App 自有的 Pix
 
 ## 3. 声明主包和运行资源
 
-App 专属素材使用与代码同名的 `media/<app-id>/`。共用文件由实际用到它的目标分别声明。构建保留素材目录内相对路径，GLB 与它引用的外部贴图一起组织。
+App 专属素材使用与代码同名的 `media/<app-id>/`。共用文件由实际用到它的目标分别声明。构建保留素材目录内相对路径，GLB 与它引用的外部贴图和缓冲区一起组织。
 
 | 目标字段 | 典型内容 | 构建和读取方式 |
 | --- | --- | --- |
@@ -46,7 +52,7 @@ App 专属素材使用与代码同名的 `media/<app-id>/`。共用文件由实�
 | `packagedResources` | `media/<app-id>/packaged/` 内的启动图标、字形和 HUD | 复制到 `dist/resources/packaged/<目标名>/`，由主包直接提供。 |
 | `runtimeResources` | `media/<app-id>/runtime/` 内的场景模型、贴图和环境资源 | 默认复制到 `dist/resources/<目标名>/` 并登记为微信分包。传 `--runtime-url` 时，构建注入 `GAME_RUNTIME_ASSET_URL` 并省略该分包。 |
 
-新 App 通过 [共享资源加载器](../src/framework/assets/createResourceLoader.ts) 的 `loadImage(relativePath)` 和 `readBinary(relativePath)` 读取资源。框架负责分包挂载和远程下载，App 负责把资源交给 Three.js 或 PixiJS、显示加载状态，以及选择失败提示、重试或降级。远程资源服务保持运行目录结构，可以通过版本目录区分内容。 [运行时资源配置](ARCHITECTURE_AND_USAGE.md#运行时资源)
+新 App 通过 [共享资源加载器](../src/framework/assets/createResourceLoader.ts) 的 `loadImage(relativePath)` 和 `readBinary(relativePath)` 读取资源。框架负责分包挂载和远程下载，App 负责把资源交给 Three.js 或 PixiJS、显示加载状态，以及选择失败提示、重试或降级。解析带外部缓冲区的 glTF 时，通过 `createRuntimeGLTFLoader` 将缓冲区 URI 交给同一资源来源读取。远程资源服务保持运行目录结构，可以通过版本目录区分内容。 [运行时资源配置](ARCHITECTURE_AND_USAGE.md#运行时资源) · [模型加载示例](../src/game/apps/ocean-shelter/three/assets.ts)
 
 支持远程模式的 App 要读取 `GAME_RUNTIME_ASSET_URL`。有地址时向加载器传入 `{ kind: 'remote', baseUrl }`，默认构建使用 `{ kind: 'subpackage', name, root }`，其中 `name` 是目标名，`root` 是 `dist/resources/<目标名>/`。主包素材继续使用自己的 `package` 来源。 [海上避难所场景资源](../src/game/apps/ocean-shelter/three/assets.ts) · [HUD 主包资源](../src/game/apps/ocean-shelter/hud/assets.ts)
 
@@ -61,7 +67,7 @@ npm.cmd run build:list
 npm.cmd run dev:web -- nohara-house
 ~~~
 
-1. 打开终端打印的本地地址。浏览器直接进入该 App 的首屏，共用目标清单里的入口、WebGL 模式和素材声明。可以用浏览器开发者工具调节视口，查看控制台、网络请求和 TypeScript 源码。
+1. 打开终端打印的本地地址。浏览器直接进入该 App 的首屏，与微信共用目标入口、WebGL2 初始化和素材声明。可以用浏览器开发者工具调节视口，查看控制台、网络请求和 TypeScript 源码。
 2. 在浏览器检查首屏、3D 场景、HUD、窗口尺寸变化和点击、拖动等交互。比如用 `nohara-house` 检查切房和拖动相机，用 `ocean-shelter` 在网络面板检查 GLB、外部贴图、HDR 和 HUD 图集。浏览器以当前视口模拟安全区，双指手势可在支持触摸的浏览器环境中联调。
 3. 保存已纳入构建的源码或已有素材后，esbuild 重建并刷新页面，App 从首屏重新开始。新增、删除或重命名素材，或者修改 `scripts/targets.json` 后，重启命令以重新读取目标配置和素材列表。可在不同终端同时启动多个目标，各终端打印各自的端口。按 `Ctrl+C` 停止当前预览。
 

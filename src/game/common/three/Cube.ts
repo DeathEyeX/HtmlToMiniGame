@@ -1,8 +1,8 @@
 import {
   BoxGeometry, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial,
   PerspectiveCamera, type Scene
-} from 'three-platformize';
-import { OrbitControls } from 'three-platformize/examples/jsm/controls/OrbitControls';
+} from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 export function createCubeScene(scene: Scene, canvas: HTMLCanvasElement) {
   const camera = new PerspectiveCamera(45, 1, 0.1, 50);

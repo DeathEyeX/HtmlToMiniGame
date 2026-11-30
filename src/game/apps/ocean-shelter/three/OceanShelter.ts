@@ -1,5 +1,5 @@
-import * as THREE from 'three-platformize';
-import { RGBELoader } from 'three-platformize/examples/jsm/loaders/RGBELoader';
+import * as THREE from 'three';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { createTextureCanvas, loadOceanTexture, readOceanFile, readOceanModel } from './assets';
 import { crewOnWatch, roomSpecs } from '../content';
 import { disposeOceanResources } from './disposeOceanResources';
@@ -143,7 +143,7 @@ export function createOceanShelterScene(
     paint(source.getContext("2d")!, size);
     const map = new THREE.CanvasTexture(source);
     textures.add(map);
-    map.encoding = THREE.sRGBEncoding;
+    map.colorSpace = THREE.SRGBColorSpace;
     if (!THREE.MathUtils.isPowerOfTwo(size)) {
       map.minFilter = THREE.LinearFilter;
       map.generateMipmaps = false;
@@ -204,7 +204,7 @@ export function createOceanShelterScene(
       }
     }
   });
-  function luminanceMap(source: THREE.Texture, min: number, range: number) {
+  function luminanceMap(source: THREE.CanvasTexture, min: number, range: number) {
     const image=source.image;
     const map=texture(image.width,(ctx)=>{
       ctx.drawImage(image,0,0);
@@ -215,7 +215,6 @@ export function createOceanShelterScene(
       }
       ctx.putImageData(pixels,0,0);
     });
-    map.encoding=THREE.LinearEncoding;
     return map;
   }
   const steelRelief=luminanceMap(plateMap,-15,260);
@@ -248,7 +247,6 @@ export function createOceanShelterScene(
     }
     ctx.putImageData(frame,0,0);
   });
-  wetMask.encoding=THREE.LinearEncoding;
   const reflectionSky=texture(256,(ctx,size)=>{
     const frame=ctx.createImageData(size,size);
     for(let y=0;y<size;y++) for(let x=0;x<size;x++) {
@@ -293,7 +291,7 @@ export function createOceanShelterScene(
   material("red",0xa64335); material("cloth",0xaea990);
   material("hose",0x3c342c);
   material("safety",0xb28a40); material("paleGreen",0x7e8d60);
-  paintedAlloy.encoding=THREE.sRGBEncoding;
+  paintedAlloy.colorSpace=THREE.SRGBColorSpace;
   M.cloth.map=canvasWeave;
   M.cloth.bumpMap=fabricRelief;
   M.cloth.bumpScale=.009;
@@ -476,7 +474,7 @@ export function createOceanShelterScene(
       const map=new THREE.CanvasTexture(canvas);
       textures.add(map);
       map.wrapS=map.wrapT=THREE.RepeatWrapping;
-      map.encoding=i===0?THREE.sRGBEncoding:THREE.LinearEncoding;
+      map.colorSpace=i===0?THREE.SRGBColorSpace:THREE.NoColorSpace;
       map.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);
       return map;
     });
@@ -1933,7 +1931,7 @@ export function createOceanShelterScene(
         float lights=clouds(p*vec2(.38,.76)+vec2(viewDir.x,viewDir.z)*2.3);
         float glint=smoothstep(.53,.83,lights+ripple*.064);
         gl_FragColor=vec4(mix(vec3(.126,.166,.174),vec3(.58,.65,.66),glint),mask*grazing*.50);
-        #include <encodings_fragment>
+        #include <colorspace_fragment>
       }`
   });
   const roofShape=new THREE.Shape(roofOutline.map(([x,z])=>new THREE.Vector2(x,-z)));
@@ -2139,7 +2137,7 @@ export function createOceanShelterScene(
     };
     async function load(file: string) {
       const map=await loadTexture(file);
-      map.encoding=THREE.sRGBEncoding;
+      map.colorSpace=THREE.SRGBColorSpace;
       map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
       return map;
     }
@@ -2147,10 +2145,9 @@ export function createOceanShelterScene(
     if (disposed) return;
     stormMap.value=maps.storm;
     const shortWaves=maps.capillary;
-    shortWaves.encoding=THREE.LinearEncoding;
     shortWaves.wrapS=shortWaves.wrapT=THREE.RepeatWrapping;
     capillaryMap.value=shortWaves;
-    // Bake the atlas coordinates into each wall so r133 uploads one shared texture.
+    // Bake the atlas coordinates into each wall so they share one GPU texture.
     const bulkheadMaterial=new THREE.MeshStandardMaterial({
       map:maps.bulkheads,color:0x978573,roughness:.91,emissiveMap:maps.bulkheads,
       emissive:0xffecd2,emissiveIntensity:.46,metalness:.04
@@ -2348,9 +2345,7 @@ export function createOceanShelterScene(
     uniform sampler2D uStorm;
     uniform float uAspect,uHorizon,uBearing;
     vec3 stormColor(vec2 uv){
-      vec3 color=texture2D(uStorm,uv).rgb;
-      // Three r133 stores the source texels of WebGL1 custom samplers as sRGB.
-      ${renderer.capabilities.isWebGL2 ? "return color;" : "return mix(color/12.92,pow((color+.055)/1.055,vec3(2.4)),step(vec3(.04045),color));"}
+      return texture2D(uStorm,uv).rgb;
     }
     vec3 distantSea(vec2 screen){
       float x=.49+(screen.x-.5)*min(uAspect,3.6)*.61+uBearing*.12;
@@ -2364,7 +2359,7 @@ export function createOceanShelterScene(
     vertexShader:`varying vec2 screen;void main(){screen=uv;gl_Position=vec4(position.xy,1.,1.);}`,
     fragmentShader:`varying vec2 screen;${horizonGLSL}
       void main(){gl_FragColor=vec4(distantSea(screen),1.);
-      #include <encodings_fragment>
+      #include <colorspace_fragment>
       }`
   }));
   skyBackdrop.frustumCulled=false;skyBackdrop.renderOrder=-100;scene.add(skyBackdrop);
@@ -2465,7 +2460,7 @@ export function createOceanShelterScene(
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         gl_FragColor.rgb=mix(gl_FragColor.rgb,distantSea(screen),max(horizonBlend,smoothstep(46.,77.,length(world.xz))));
-        #include <encodings_fragment>
+        #include <colorspace_fragment>
       }`
   });
   const water = new THREE.Mesh(seaGeometry,seaMaterial);
@@ -2510,7 +2505,7 @@ export function createOceanShelterScene(
         float edge=1.-smoothstep(.04,.48,length(gl_PointCoord-.5));
         gl_FragColor=vec4(.58,.65,.65,edge*lifetime*.49);
         #include <tonemapping_fragment>
-        #include <encodings_fragment>
+        #include <colorspace_fragment>
       }`
   });
   const bowSpray=new THREE.Points(sprayGeometry,sprayMaterial);
@@ -2524,28 +2519,29 @@ export function createOceanShelterScene(
   // https://polyhaven.com/a/overcast_soil_puresky
   async function decodeSkyEnvironment() {
     const source=await readOceanFile("environment/overcast-hdr.bin");
-    const image=new RGBELoader().setDataType(THREE.FloatType).parse(source);
+    const {data,width,height}=new HDRLoader().setDataType(THREE.FloatType).parse(source);
+    if (!(data instanceof Float32Array) || !width || !height) throw new Error("Invalid sky HDR");
     const samples=[];
-    // RGBELoader r133 returns RGB floats, and the half-float texture needs RGBA.
-    for(let i=0;i<image.data.length;i+=277*3){
-      const brightness=.2126*image.data[i]+.7152*image.data[i+1]+.0722*image.data[i+2];
+    // HDRLoader returns RGBA floats. Estimate exposure from every 277th pixel.
+    for(let i=0;i<data.length;i+=277*4){
+      const brightness=.2126*data[i]+.7152*data[i+1]+.0722*data[i+2];
       if(brightness>0) samples.push(brightness);
     }
     samples.sort((a,b)=>a-b);
     const scale=.76/Math.max(.00001,samples[Math.floor(samples.length*.84)]??1);
-    const packed=new Uint16Array(image.width*image.height*4);
-    for(let i=0,j=0;i<packed.length;i+=4,j+=3) {
-      const r=image.data[j], g=image.data[j+1], b=image.data[j+2];
+    const packed=new Uint16Array(width*height*4);
+    for(let i=0;i<packed.length;i+=4) {
+      const r=data[i], g=data[i+1], b=data[i+2];
       const gray=.22*r+.70*g+.08*b;
       packed[i]=THREE.DataUtils.toHalfFloat(Math.min(6.0,(.87*r+.13*gray)*scale));
       packed[i+1]=THREE.DataUtils.toHalfFloat(Math.min(6.0,(.87*g+.13*gray)*scale));
       packed[i+2]=THREE.DataUtils.toHalfFloat(Math.min(6.0,(.87*b+.13*gray)*scale));
       packed[i+3]=THREE.DataUtils.toHalfFloat(1);
     }
-    const environment=new THREE.DataTexture(packed,image.width,image.height,THREE.RGBAFormat,THREE.HalfFloatType);
+    const environment=new THREE.DataTexture(packed,width,height,THREE.RGBAFormat,THREE.HalfFloatType);
     environment.name="Poly Haven - Overcast Soil (Pure Sky), scaled for storm daylight";
     environment.mapping=THREE.EquirectangularReflectionMapping;
-    environment.encoding=THREE.LinearEncoding;
+    environment.colorSpace=THREE.LinearSRGBColorSpace;
     environment.minFilter=environment.magFilter=THREE.LinearFilter;
     environment.flipY=true;
     environment.needsUpdate=true;
@@ -2560,7 +2556,7 @@ export function createOceanShelterScene(
       map.name=name+" / "+role;
       map.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);
       map.wrapS=map.wrapT=THREE.RepeatWrapping;
-      map.encoding=role==="color"?THREE.sRGBEncoding:THREE.LinearEncoding;
+      map.colorSpace=role==="color"?THREE.SRGBColorSpace:THREE.NoColorSpace;
     }
     return {color,normal,arm};
   }
@@ -2625,8 +2621,9 @@ export function createOceanShelterScene(
     usePhotoSet("greenWall",paintWalls,{tint:0x8b8d72,relief:.46,environment:.42});
     usePhotoSet("clinicWall",paintWalls,{tint:0xb3aa93,relief:.38,environment:.46});
     usePhotoSet("oldCeramic",paintDetails,{tint:0xbcb9a9,relief:.32,rough:.90,environment:.52});
-    if (!renderer.capabilities.isWebGL2 && (!renderer.extensions.has('OES_texture_half_float')
-      || !renderer.extensions.has('OES_texture_half_float_linear'))) return;
+    // A half-float reflection target needs at least one of these WebGL2 extensions.
+    if (!renderer.extensions.has('EXT_color_buffer_float')
+      && !renderer.extensions.has('EXT_color_buffer_half_float')) return;
     const environment = await decodeSkyEnvironment();
     if (disposed) { environment.dispose(); return; }
     textures.add(environment);
@@ -2852,10 +2849,9 @@ export function createOceanShelterScene(
     ready,
     touch: orbit.touch,
     renderSettings: {
-      outputEncoding: THREE.sRGBEncoding,
+      outputColorSpace: THREE.SRGBColorSpace,
       toneMapping: THREE.ACESFilmicToneMapping,
-      toneMappingExposure: 1.08,
-      physicallyCorrectLights: true
+      toneMappingExposure: 1.08
     },
     shadowSettings: { enabled: useShadows, type: THREE.PCFShadowMap, autoUpdate: false, needsUpdate: true },
     view: orbit.view,

@@ -6,6 +6,7 @@ const targets = require('./targets.json');
 const { writeRelease, publishFiles, outputEntries, pruneEmptyDirectories } = require('./release-output.cjs');
 
 const root = fs.realpathSync(path.resolve(__dirname, '..'));
+const renderer = 'webgl2';
 const platformDefines = Object.freeze({
   performance: 'globalThis.performance',
   Intl: 'globalThis.Intl'
@@ -16,14 +17,10 @@ function targetConfig(name) {
     throw new Error(`未知构建目标 ${name ?? '（未指定）'}。运行 npm run build:list 查看可用目标。`);
   }
   const config = targets[name];
-  const { renderer = 'webgl1' } = config;
-  if (Object.hasOwn(config, 'webgl2')) {
-    throw new Error(`目标 ${name} 请使用 renderer: "webgl1" 或 renderer: "webgl2"。`);
+  if (Object.hasOwn(config, 'renderer') || Object.hasOwn(config, 'webgl2')) {
+    throw new Error(`目标 ${name} 使用固定的 WebGL2，请删除旧的 renderer 或 webgl2 配置。`);
   }
-  if (renderer !== 'webgl1' && renderer !== 'webgl2') {
-    throw new Error(`目标 ${name} 的 renderer 必须为 "webgl1" 或 "webgl2"，收到 ${JSON.stringify(renderer)}。`);
-  }
-  return { ...config, renderer };
+  return { ...config };
 }
 
 function typecheck(entry) {
@@ -54,11 +51,11 @@ function runtimeUrlFor(name, value) {
 }
 
 function targetBuildOptions(name, runtimeUrl) {
-  const { entry, renderer } = targetConfig(name);
-  return entryBuildOptions(entry, renderer, runtimeUrlFor(name, runtimeUrl));
+  const { entry } = targetConfig(name);
+  return entryBuildOptions(entry, runtimeUrlFor(name, runtimeUrl));
 }
 
-function entryBuildOptions(entry, renderer, url) {
+function entryBuildOptions(entry, url) {
   return {
     absWorkingDir: root,
     entryPoints: [entry],
@@ -68,12 +65,14 @@ function entryBuildOptions(entry, renderer, url) {
     format: 'iife',
     target: 'es2019',
     external: ['fs', 'path'],
+    // r187 的 WebGL 资源追踪依赖两个全局构造器。注入仅作用于当前 bundle。
+    inject: [path.join(root, 'src/framework/rendering/threeWebGLReferences.js')],
     define: {
       ...platformDefines,
+      WeakRef: 'threeWebGLWeakRef',
+      FinalizationRegistry: 'threeWebGLFinalizationRegistry',
       GAME_BROWSER_CHECK: 'false',
-      GAME_RENDERER: JSON.stringify(renderer),
-      GAME_RUNTIME_ASSET_URL: url ? JSON.stringify(url) : 'undefined',
-      ...(renderer === 'webgl2' && { WebGL2RenderingContext: 'globalThis.WebGL2RenderingContext' })
+      GAME_RUNTIME_ASSET_URL: url ? JSON.stringify(url) : 'undefined'
     },
     metafile: true,
     write: false
@@ -207,11 +206,11 @@ if (require.main === module) {
     }
     if (values.list) {
       for (const name of Object.keys(targets)) {
-        const { entry, renderer } = targetConfig(name);
+        const { entry } = targetConfig(name);
         console.log(`${name.padEnd(16)} ${renderer} · ${entry}`);
       }
     } else {
-      const { entry, renderer } = targetConfig(name);
+      const { entry } = targetConfig(name);
       const runtimeUrl = runtimeUrlFor(name, values['runtime-url']);
       const assets = readAssets(name, runtimeUrl);
       typecheck(entry);
@@ -234,5 +233,5 @@ if (require.main === module) {
 
 module.exports = {
   compileTarget, readAssets, platformDefines, targetBuildOptions, entryBuildOptions, listTargetAssets,
-  typecheck, targetConfig, runtimeUrlFor, targetOutputs, packageConfig
+  typecheck, targetConfig, runtimeUrlFor, targetOutputs, packageConfig, renderer
 };

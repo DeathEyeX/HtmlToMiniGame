@@ -18,8 +18,7 @@ async function startOceanShelter() {
       return ocean;
     }, {
       tag: '[Ocean Shelter]',
-      hudReadyMessage: 'HUD ready',
-      showHudErrorModal: true
+      hudReadyMessage: 'HUD ready'
     }, async () => {
       const [{ createOceanShelterHud }, { createOceanHudArt }] = await Promise.all([
         import('./hud/OceanShelterHud'),

@@ -1,7 +1,7 @@
 import {
   BackSide, BoxGeometry, CylinderGeometry, ExtrudeGeometry, Group, Mesh, MeshBasicMaterial,
   MeshToonMaterial, Shape, SphereGeometry, type BufferGeometry
-} from 'three-platformize';
+} from 'three';
 import { createShinnosuke } from './shinnosuke';
 import type { RoomId } from '../rooms';
 
