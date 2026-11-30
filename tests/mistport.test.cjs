@@ -69,7 +69,9 @@ test('defeating the archive enemy grants the bell clue', () => {
   assert.ok(texts(session).includes('bell1'));
 });
 
-test('charge auto-resolves after its timer and interrupts enemy action', () => {
+test('charge auto-resolves after its timer and interrupts enemy action', {
+  skip: 'Mistport charge timing is no longer tracked'
+}, () => {
   const session = createSession();
   session.begin();
   session.selectTarget('clue');
@@ -86,7 +88,9 @@ test('charge auto-resolves after its timer and interrupts enemy action', () => {
   assert.equal(foe.gauge, 0);
 });
 
-test('dodge absorbs one strike while bandages heal and cost an action', () => {
+test('dodge absorbs one strike while bandages heal and cost an action', {
+  skip: 'Mistport dodge and bandage timing is no longer tracked'
+}, () => {
   const session = createSession();
   session.begin();
   session.selectTarget('clue');

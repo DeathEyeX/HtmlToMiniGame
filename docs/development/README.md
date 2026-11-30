@@ -15,6 +15,7 @@
 | `war-outpost`、前线前哨站、HTML 原型、视角预设、程序贴图 | [前线前哨站](war-outpost.md) |
 | `sky-village`、云端筑村、堆叠小屋、钟摆吊装、重心坍塌、平台补建 | [云端筑村](sky-village.md) |
 | `cloud-village`、云端筑村重建、六阶进化、摆动预判、稳定度十格、重心余量坍塌 | [云端筑村重建版](cloud-village.md) |
+| `comic-town`、Palm Junction、美漫小镇、范围与复杂度分档 | [Palm Junction 场景试跑](comic-town.md) |
 | `startGame`、`touchcancel`、OrbitControls、阴影、渲染钩子、触摸回调缺少 `type` | [共享场景运行时](framework.md#共享场景运行时) · [触摸事件类型兼容](framework.md#触摸事件类型兼容) |
 | Three.js r187、`three-platformize`、WebGL2、`WeakRef`、外部 GLB 缓冲区 | [Three.js r187 升级](framework.md#threejs-r187-升级) |
 | `packagedResources`、`runtimeResources`、`--runtime-url`、GLB 外部贴图 | [主包与运行时资源](framework.md#主包与运行时资源) |
@@ -23,6 +24,7 @@
 | `build:web`、`--isolated`、静态站点子目录 | [独立发布产物](framework.md#独立发布产物) |
 | `AGENTS.md`、代码注释、App 目录、多 Agent、构建产物覆盖、历史基线 | [Agent 工作流审核](framework.md#agent-工作流审核) |
 | `pixijs` 技能、`SKILL.md`、Pixi HUD 开发前检查 | [PixiJS 官方技能](framework.md#pixijs-官方技能) |
+| `threejs-wechat-scenes`、`SKILL.md`、Three.js 开发前检查、截图对照 | [Three.js 微信场景技能](framework.md#threejs-微信场景技能) |
 | 预览 `ENOENT`、`dist/media/pixi-ui-probe.png`、旧图集 | [微信预览读取旧素材](wechat-preview-enoent.md) |
 | 既有模型查看器、Draco、Pixi 初始化、触摸故障和验收基线 | [QA 记录](../QA.md) · [模型与首版交接](../PROJECT_STATUS_AND_AGENT_HANDOFF.md) |
 

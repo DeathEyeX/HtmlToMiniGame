@@ -88,6 +88,16 @@
 
 **验证**　核对本地技能、事件与渲染器参考文档和新增链接。此次只更新开发文档。
 
+### Three.js 微信场景技能
+
+**范围**　2026-11-30，Three.js 场景生成、修改和审查。
+
+**改动**　从 `AGENTS.md` 进入工作流后，Three.js 任务先读项目技能，再按任务选择构图与截图或 WebGL2 参考。把镜头、主体和关键操作转成截图验收条件。API 以项目锁定版本与本地声明为准，外部技能提供按需参考。
+
+**验证**　技能通过 `quick_validate.py`。Palm Junction 完成三档累计扩展及截图复验。试跑覆盖从构图到截图反馈的一轮修改，节省 token 的幅度待同模型、同任务对照。 [技能](../../skills/threejs-wechat-scenes/SKILL.md) · [工作流](../AGENT_WORKFLOW.md#threejs-开发前检查) · [试跑](comic-town.md)
+
+**借鉴范围**　从外部项目提取需求拆解、粗模预览、问题定位、改后复验和绘制成本测量的方法。每个任务按自己的需求确定风格、镜头和验收目标。Palm Junction 用来验证这套过程，后续车站对照记录了单次返工差异，token 收益仍待实测。 [车站街区对照](comic-town.md#车站街区对照)
+
 ### App 目录与注释
 
 **范围**　2026-11-24，`ocean-shelter`、`nohara-house`、`showcase` 和 `pixi-ui`。

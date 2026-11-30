@@ -45,6 +45,10 @@
     "entry": "src/game/apps/cloud-village/main.ts",
     "packagedResources": "cloud-village/packaged"
   },
+  "comic-town": {
+    "entry": "src/game/apps/comic-town/main.ts",
+    "packagedResources": "comic-town/packaged"
+  },
   "mistport": {
     "entry": "src/game/apps/mistport/main.ts"
   }

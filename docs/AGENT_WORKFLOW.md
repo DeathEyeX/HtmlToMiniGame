@@ -11,6 +11,10 @@
 
 已有 HTML 原型时，可先用 `migrate:html` 生成迁移报告。首帧、HUD 命中区和构建资源也可用对应的本地命令检查。 [本地工具用法](LOCAL_TOOLS.md)
 
+### Three.js 开发前检查
+
+生成、修改或审查 Three.js 场景、镜头、模型、材质和灯光前，先读取项目内的 [Three.js 微信场景技能](../skills/threejs-wechat-scenes/SKILL.md)。以本次需求确定画面和验收条件，按需查参考，用目标视口的首屏和关键操作截图定位问题并复验。
+
 ### PixiJS 开发前检查
 
 涉及 Pixi HUD、资源、事件、渲染或性能的开发、审查和故障排查，先读取 `node_modules/pixi.js/skills/pixijs/SKILL.md`，再按技能索引打开本次涉及的 `references/` 文档。例如，修复 HUD 命中问题时读 `events.md`，排查 Three.js 与 PixiJS 共用 WebGL 上下文时读 `core-concepts.md` 及其渲染器章节。
