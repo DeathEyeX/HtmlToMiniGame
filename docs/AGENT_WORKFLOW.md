@@ -13,7 +13,7 @@
 
 ### Three.js 开发前检查
 
-生成、修改或审查 Three.js 场景、镜头、模型、材质和灯光前，先读取项目内的 [Three.js 微信场景技能](../skills/threejs-wechat-scenes/SKILL.md)。以本次需求确定画面和验收条件，按需查参考，用目标视口的首屏和关键操作截图定位问题并复验。
+生成、修改或审查 Three.js 场景、镜头、模型、材质、灯光和粒子特效前，先读取项目内的 [Three.js 微信场景技能](../skills/threejs-wechat-scenes/SKILL.md)。以本次需求确定画面和验收条件，按任务读取对应参考，用目标视口的首屏和关键操作截图定位问题并复验。
 
 ### PixiJS 开发前检查
 

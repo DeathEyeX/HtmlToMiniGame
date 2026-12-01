@@ -56,5 +56,9 @@
   },
   "mistport": {
     "entry": "src/game/apps/mistport/main.ts"
+  },
+  "quark-test": {
+    "entry": "src/game/apps/quark-test/main.ts",
+    "packagedResources": "quark-test/packaged"
   }
 }

@@ -1,9 +1,3 @@
 {
-  "deviceOrientation": "portrait",
-  "subpackages": [
-    {
-      "name": "pocket-planet",
-      "root": "dist/resources/pocket-planet"
-    }
-  ]
+  "deviceOrientation": "portrait"
 }

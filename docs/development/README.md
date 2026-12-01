@@ -17,6 +17,7 @@
 | `cloud-village`、云端筑村重建、六阶进化、摆动预判、稳定度十格、重心余量坍塌 | [云端筑村重建版](cloud-village.md) |
 | `comic-town`、Palm Junction、美漫小镇、范围与复杂度分档 | [Palm Junction 场景试跑](comic-town.md) |
 | `pocket-planet`、微缩星城、球面城市、地平线、跨湾桥、生成对照 | [微缩星城](pocket-planet.md) |
+| `quark-test`、`three.quarks`、粒子批处理、软粒子、粒子生命周期 | [粒子实验室](quark-test.md) |
 | `startGame`、`touchcancel`、OrbitControls、阴影、渲染钩子、触摸回调缺少 `type` | [共享场景运行时](framework.md#共享场景运行时) · [触摸事件类型兼容](framework.md#触摸事件类型兼容) |
 | Three.js r187、`three-platformize`、WebGL2、`WeakRef`、外部 GLB 缓冲区 | [Three.js r187 升级](framework.md#threejs-r187-升级) |
 | `packagedResources`、`runtimeResources`、`--runtime-url`、GLB 外部贴图 | [主包与运行时资源](framework.md#主包与运行时资源) |
