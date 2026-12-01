@@ -13,6 +13,8 @@
 
 参考其他项目或选择复用方案时，按需查 [开发经验目录](development/reuse.md)。把可以通用于其他目标的接口、已有公共业务，以及仅适用特定场景的生成与渲染做法记入对应条目，注明来源、适用条件和验证结果。
 
+生成或评审场景时，按当前画面和性能需求查 [本地场景模板库](templates/README.md)。优先从 `src/game/templates/` 导入本地实现，采用时记录参数和验收证据，将新增实现或复用反馈补回对应条目。
+
 ### Three.js 开发前检查
 
 生成、修改或审查 Three.js 场景、镜头、模型、材质、灯光和粒子特效前，先读取项目内的 [Three.js 微信场景技能](../skills/threejs-wechat-scenes/SKILL.md)。以本次需求确定画面和验收条件，按任务读取对应参考，用目标视口的首屏和关键操作截图定位问题并复验。
@@ -29,13 +31,27 @@
 | --- | --- |
 | `src/game/apps/<app-id>/` | App 专属的 TypeScript 入口、场景、镜头、HUD、业务状态和资源路径。 |
 | `src/game/common/` | 多个 App 实际复用的业务模块、组件和资源描述。 |
+| `src/game/templates/` | 可按需导入的模型生成、材质、渲染与效果实现。通过样板 App 提供装配和验证。 |
 | `src/framework/` | 微信平台适配、共享运行时、渲染、输入和资源读取等通用能力。 |
 
-App 入口与场景切换的装配代码放在 App 根目录。App 自有的 Pixi 视图、布局及 HUD 专属资源代码放在 `hud/`。Three.js 场景、相机、模型及场景专属资源代码放在 `three/`。两侧都用到的业务数据留在同一个 App 内，例如 `ocean-shelter/content.ts`。按实际职责建目录。只装配公共实现的 App 可以只保留入口。 [海上避难所](../src/game/apps/ocean-shelter/main.ts) · [野原家的小屋](../src/game/apps/nohara-house/main.ts)
+### App 内部目录
+
+App 根目录放 `main.ts`、启动与场景切换装配，以及多个子系统共用的业务数据。以实际职责组织子目录，单文件实现可以留在所属子系统。 [渲染样板台目录](../src/game/apps/render-template-lab/)
+
+| 目录 | 放置的代码 |
+| --- | --- |
+| `three/` | Three.js 场景工厂、装配和场景生命周期。相机模块变多时可建 `three/camera/`。 |
+| `three/render/` | Three.js 材质、着色器、灯光、阴影、渲染档位、三维特效和后处理。 |
+| `three/model/` | Three.js 模型装配、几何生成、实例摆放、空间锚点和模型相关数据。模型模块接收需要的材质，场景装配连接模型与渲染效果。 |
+| `hud/` | Pixi 视图、布局、HUD 交互及其资源装配。复杂 HUD 可继续按实际职责划分子目录。 |
+| `sound/` | App 的音效、音乐、触发条件和播放生命周期，可供 HUD 和场景共用。音频文件按包内或运行资源归属放入 `media/<app-id>/`。 |
+| `game/` | 跨渲染端的玩法、状态、判定和进度等业务逻辑。 |
+
+新增 App 或扩展既有模块时，按职责增加实际需要的目录。结合业务改动逐步整理已有 App。只装配公共实现的 App 可以只保留入口。
 
 **新业务走独立目标。** 在 `src/game/apps/<app-id>/main.ts` 调用 `startGame`，并在 `scripts/targets.json` 增加同名目标。运行该目标的产物应直接进入 App 首屏。任务需要集成首页入口时，由 `showcase` 自己装配导航。
 
-**依赖方向为 `apps → common → framework`。** App 可以直接引用框架。禁止跨 App 导入，也禁止公共业务或框架反向引用 App。优先使用现有框架接口，需要补足当前业务所需的共享能力时，再扩展框架。共享改动保留既有调用方式，并为新增行为补回归。
+**依赖从 App 指向共用实现。** App 可按需引用 `common`、`templates` 和 `framework`。模板可以依赖框架。禁止跨 App 导入，也禁止公共业务、模板或框架反向引用 App。优先使用现有框架接口，需要补足当前业务所需的共享能力时，再扩展框架。共享改动保留既有调用方式，并为新增行为补回归。
 
 - 场景工厂提供 `camera` 和 `update(delta)`。相机交互可以使用 `controls` 或自定义 `touch(event)`。按需提供 `resize`、`afterRender`、`dispose` 和场景渲染设置。 [运行时接口](../src/framework/runtime/startGame.ts)
 - 通过 `startGame` 的 HUD 加载回调延迟引入 Pixi 模块和扩展，保留微信兼容处理的初始化顺序。框架管理一张上屏 Canvas 和一条帧循环，同一帧先绘制 Three.js，再绘制 Pixi HUD。 [HUD 装配](../src/framework/ui/loadHud.ts)

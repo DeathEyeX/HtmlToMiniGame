@@ -65,5 +65,9 @@
     "entry": "src/game/apps/framework-lab/main.ts",
     "packagedResources": "framework-lab/packaged",
     "rapier3d": true
+  },
+  "render-template-lab": {
+    "entry": "src/game/apps/render-template-lab/main.ts",
+    "packagedResources": "render-template-lab/packaged"
   }
 }

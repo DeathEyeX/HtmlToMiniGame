@@ -21,6 +21,7 @@
 | `pocket-planet`、微缩星城、球面城市、地平线、跨湾桥、生成对照 | [微缩星城](pocket-planet.md) |
 | `quark-test`、`three.quarks`、粒子批处理、软粒子、粒子生命周期 | [粒子实验室](quark-test.md) |
 | `framework-lab`、多米诺、Rapier 3D、`WXWebAssembly`、固定步长、静态合批、实例化、`detached ArrayBuffer` | [多米诺实验台](framework-lab.md) · [微信 WASM 扩容故障](framework-lab.md#微信-wasm-扩容故障) |
+| `render-template-lab`、河湾观测站、树叶、草地、水面、风、HDR、世界文字、GLB、本地代码模板、App 子目录 | [渲染样板台](render-template-lab.md) · [上游系统适配](render-template-lab.md#上游系统的框架适配) · [本地代码模板与 App 目录](render-template-lab.md#本地代码模板与-app-目录) |
 | `folio-2025`、Bruno Simon、Rapier 选型、场景生成、按需复用 | [开发经验目录](reuse.md) · [物理选型](framework-lab.md#物理引擎选型) |
 | `startGame`、`touchcancel`、OrbitControls、阴影、渲染钩子、触摸回调缺少 `type` | [共享场景运行时](framework.md#共享场景运行时) · [触摸事件类型兼容](framework.md#触摸事件类型兼容) |
 | Three.js r187、`three-platformize`、WebGL2、`WeakRef`、外部 GLB 缓冲区 | [Three.js r187 升级](framework.md#threejs-r187-升级) |

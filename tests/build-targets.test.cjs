@@ -55,6 +55,19 @@ test('each target bundles one application and only its selected modules and pack
     assert.equal(Object.keys(inputs).some(file => /^node_modules\/three\.quarks\//.test(file)), particles, name);
     assert.equal(packaged.includes('packaged/quark-test/ui/labels.png'), name === 'quark-test', name);
 
+    const templateInputs = Object.keys(inputs).filter(file => file.startsWith('src/game/templates/'));
+    if (name === 'render-template-lab') {
+      const localTemplates = [
+        'model/createRibbonGeometry.ts',
+        'render/createRadialGlow.ts',
+        'render/createShorelineWaterMaterial.ts',
+        'render/createTerrainSurfaceMaterial.ts',
+        'render/createWindBentMaterial.ts'
+      ];
+      for (const file of localTemplates) assert(templateInputs.includes(`src/game/templates/three/${file}`), file);
+    }
+    if (name === 'controls') assert.deepEqual(templateInputs, [], name);
+
     if (!shippedTargets.has(name)) continue;
     assert.deepEqual(packaged, assets, name);
     const has = (file) => Object.hasOwn(inputs, file);

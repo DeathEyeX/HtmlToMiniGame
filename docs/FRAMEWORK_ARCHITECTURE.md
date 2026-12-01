@@ -14,6 +14,7 @@
 | --- | --- |
 | `src/framework/` | `startGame` 统一驱动 Canvas、Three、Pixi、手势和场景生命周期。可选 GLB／Draco 模块负责下载、缓存、校验和解码。 |
 | `src/game/common/` | 多个应用实际共用的立方体、操作 HUD、位图图集、配装台、颜色匹配和模型场景。各模块按功能提供工厂或函数。 |
+| `src/game/templates/` | App 按需导入的可执行模型生成、渲染与效果模板。由既有样板目标提供组合验证。 |
 | `src/game/apps/` | 每个应用拥有独立 TypeScript 入口，定义首屏、页面装配和失败提示。集成首页的导航、工具栏及模型进度由 `showcase` 所有。 |
 | `scripts/` | 维护构建目标，读取入口和包内素材，生成 `dist`。 |
 
@@ -33,11 +34,14 @@ src/
       showcase/  workbench/  color-match/
     common/
       controls/  three/  ui/  model-viewer/  workbench/  color-match/
+    templates/
+      three/
+        model/  render/
 media/                           仓库中的素材源文件
 dist/                            生成的 bundle 和选定素材
 ```
 
-依赖沿 `apps → common → framework`，应用也可直接依赖框架。应用间不跨目录导入，`common` 不引用任何应用，框架不引用业务。代码检查覆盖运行时加载和类型导入。以配装台为例，独立入口和 `showcase` 共用 `common/workbench/` 的 3D 及 HUD，后者传入返回动作。颜色匹配同理。模型场景和资源描述归公共模块，只有 `showcase/withModel.ts` 装配 `showcase` 专用模型进度 HUD。
+应用可按需导入 `common`、`templates` 和 `framework`。模板依赖框架提供的通用能力。应用间不跨目录导入，共用实现不反向引用 App。代码检查覆盖运行时加载和类型导入。配装台及颜色匹配在独立入口和 `showcase` 中共用业务实现。渲染样板台按需导入本地建模和材质模板。 [App 内部目录](AGENT_WORKFLOW.md#app-内部目录) · [本地模板](templates/README.md)
 
 ### 2.3 构建入口
 
