@@ -5,6 +5,7 @@ import { zones, type ZoneId } from '../content';
 const homeYaw = .54;
 // 44° 俯角同时看到屋顶和立面，符合经营建造类广告的斜俯视构图。
 const homePitch = .77;
+const nightPitch = .115;
 const center = new Vector3(-.4, 3.15, 1.0);
 type Touch = RoutedTouchEvent['touches'][number] & { x?: number; y?: number };
 const pointAt = (touch: Touch) => ({
@@ -19,6 +20,7 @@ export function createCameraRig() {
   let yaw = homeYaw, pitch = homePitch, goalYaw = yaw, goalPitch = pitch;
   let distance = 78, fit = distance, zoom = 1, scale = 1;
   let zone: ZoneId | undefined;
+  let night = false;
   let reveal = 0, goalReveal = 0;
   let active: ReturnType<typeof pointAt> | undefined;
   let pinch = 0;
@@ -50,6 +52,11 @@ export function createCameraRig() {
 
   return {
     camera,
+    setNight(value: boolean) {
+      night = value;
+      // Only the overview changes pitch to leave room above the ocean horizon.
+      if (!zone) goalPitch = night ? nightPitch : homePitch;
+    },
     resize(width: number, height: number) {
       camera.aspect = width / height;
       // 竖屏时把取景中心上提一点，基地位于画面中部，底部留给功能区。
@@ -72,7 +79,7 @@ export function createCameraRig() {
       zoom = 1;
       fitView();
       // 水下城用贴近水面的侧视镜头，水面透明度同步提高，避难舱才能读清。
-      goalPitch = next === 'depths' ? depthPitch() : next ? .66 : homePitch;
+      goalPitch = next === 'depths' ? depthPitch() : next ? .66 : night ? nightPitch : homePitch;
     },
     changeZoom,
     reveal: () => reveal,
@@ -94,7 +101,7 @@ export function createCameraRig() {
       const point = pointAt(event.touches[0]);
       if (active?.id === point.id && event.type === 'touchmove') {
         goalYaw -= (point.x - active.x) * scale;
-        goalPitch = MathUtils.clamp(goalPitch + (point.y - active.y) * scale * .56, .26, 1.14);
+        goalPitch = MathUtils.clamp(goalPitch + (point.y - active.y) * scale * .56, !zone && night ? .075 : .26, 1.14);
       }
       active = point;
       pinch = 0;

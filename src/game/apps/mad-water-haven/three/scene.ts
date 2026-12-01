@@ -10,10 +10,12 @@ import { buildHabitat } from './habitat';
 import { child, createKit } from './kit';
 import { buildDebris, buildFireAndSmoke, buildSurvivor, flyGulls } from './life';
 import { buildLookout } from './lookout';
+import { createNightParticles } from './night';
 import { green, random, swatch } from './palette';
 import { buildPlatforms } from './platforms';
 import { createOcean, waterHeight } from './ocean';
 import { buildWorkshop } from './workshop';
+import { createStars, nightSkyShader } from './stars';
 import type { Motion } from './props';
 
 const builders: Record<Exclude<ZoneId, 'depths'>, (kit: ReturnType<typeof createKit>, root: THREE.Group) => Motion[] | void> = {
@@ -64,7 +66,7 @@ function createSky() {
   const geometry = new THREE.SphereGeometry(240, 24, 14);
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { sun: { value: new THREE.Vector3(-.32, .52, .32) } },
+    uniforms: { sun: { value: new THREE.Vector3(-.32, .52, .32) }, night: { value: 0 } },
     vertexShader: `
       varying vec3 axis;
       void main() {
@@ -74,7 +76,9 @@ function createSky() {
     `,
     fragmentShader: `
       uniform vec3 sun;
+      uniform float night;
       varying vec3 axis;
+      ${nightSkyShader}
       void main() {
         vec3 dir = normalize(axis);
         float height = smoothstep(-.08, .62, dir.y);
@@ -86,6 +90,7 @@ function createSky() {
         float band = sin(dir.y * 15.0 + sin(atan(dir.z, dir.x) * 2.2) * 1.6) * .5 + .5;
         float clouds = smoothstep(.58, .82, band) * smoothstep(.08, .26, dir.y) * (1.0 - smoothstep(.5, .8, dir.y));
         sky = mix(sky, vec3(.99, .97, .90), clouds * .38);
+        if (night > 0.0) sky = mix(sky, nightSkyColor(normalize(axis - cameraPosition)), night);
         gl_FragColor = vec4(sky, 1.0);
       }
     `
@@ -95,6 +100,7 @@ function createSky() {
   mesh.frustumCulled = false;
   return {
     mesh,
+    update(night: number) { material.uniforms.night.value = night; },
     dispose() { geometry.dispose(); material.dispose(); }
   };
 }
@@ -104,7 +110,7 @@ function createShafts(scene: THREE.Scene) {
   const geometry = new THREE.PlaneGeometry(1, 1);
   const material = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    uniforms: { time: { value: 0 }, amount: { value: 0 } },
+    uniforms: { time: { value: 0 }, amount: { value: 0 }, night: { value: 0 } },
     // three 会给 ShaderMaterial 预置 attribute uv，varying 不能再叫 uv。
     vertexShader: `
       varying vec2 shaftUv;
@@ -117,11 +123,12 @@ function createShafts(scene: THREE.Scene) {
       varying vec2 shaftUv;
       uniform float time;
       uniform float amount;
+      uniform float night;
       void main() {
         float side = smoothstep(0.0, .42, shaftUv.x) * smoothstep(1.0, .58, shaftUv.x);
         float fall = smoothstep(0.0, .35, shaftUv.y) * (1.0 - smoothstep(.72, 1.0, shaftUv.y));
         float flow = .62 + .38 * sin(shaftUv.y * 9.0 + time * 1.3 + shaftUv.x * 4.0);
-        gl_FragColor = vec4(.46, .86, .82, side * fall * flow * amount);
+        gl_FragColor = vec4(mix(vec3(.46, .86, .82), vec3(.20, .47, .87), night), side * fall * flow * amount);
       }
     `
   });
@@ -134,9 +141,10 @@ function createShafts(scene: THREE.Scene) {
     return mesh;
   });
   return {
-    update(time: number, amount: number, camera: THREE.Camera) {
+    update(time: number, amount: number, camera: THREE.Camera, night: number) {
       material.uniforms.time.value = time;
-      material.uniforms.amount.value = .2 * amount;
+      material.uniforms.amount.value = THREE.MathUtils.lerp(.20, .13, night) * amount;
+      material.uniforms.night.value = night;
       for (const shaft of shafts) {
         shaft.visible = amount > .02;
         shaft.rotation.y = Math.atan2(camera.position.x - shaft.position.x, camera.position.z - shaft.position.z);
@@ -198,6 +206,7 @@ export function createHaven(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
   const seabed = buildSeabed(kit, scene);
   const shafts = createShafts(scene);
   const skyDome = createSky();
+  const stars = createStars(scene);
   scene.add(skyDome.mesh);
 
   motion.push(
@@ -218,6 +227,7 @@ export function createHaven(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
   // 天光偏冷、太阳偏暖，形成蓝绿海面和橙色屋顶的冷暖关系。
   // 太阳抬高并偏向侧后方，顶层帆布棚不会把主屋顶整片压进阴影。
   const skyTone = swatch(0x63cbe8), deepTone = swatch(0x1b6a7d);
+  const nightSkyTone = swatch(0x101c38), nightDeepTone = swatch(0x10244b);
   scene.background = skyTone.clone();
   scene.fog = new THREE.Fog(deepTone.clone(), 150, 340);
   const sky = new THREE.HemisphereLight(swatch(0xc4dcf2), swatch(0x6f9a78), 1.85);
@@ -238,11 +248,22 @@ export function createHaven(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
   sun.shadow.radius = 1;
   scene.add(base, drift, ocean.mesh, seabed, sky, sun, fill, bounce, ambient);
 
+  const daySkyLight = sky.color.clone(), dayGroundLight = sky.groundColor.clone(), daySun = sun.color.clone();
+  const moonSkyLight = swatch(0x9cbeff), moonGroundLight = swatch(0x426198), moonColor = swatch(0xb2caff);
+  const nightBackground = new THREE.Color();
+  const [depthX, depthY, depthZ] = zones.depths.position;
+  const [focusX, focusY, focusZ] = zones.depths.view;
+  const depthFocus = new THREE.Vector3(depthX + focusX, depthY + focusY, depthZ + focusZ);
+  let night = false;
+  let nightAmount = 0;
+  let nightParticles: ReturnType<typeof createNightParticles> | undefined;
   let time = 0;
   let shadowTime = -1;
   motion.forEach(item => item.update?.(0));
   return {
     camera: rig.camera, resize: rig.resize, touch: rig.touch, view: rig.view, changeZoom: rig.changeZoom,
+    setNight(value: boolean) { night = value; rig.setNight(value); },
+    inspectNight() { return { night, amount: nightAmount, reveal: rig.reveal(), stars: stars.visible(), ...nightParticles?.stats() }; },
     renderSettings: { outputColorSpace: THREE.SRGBColorSpace },
     shadowSettings: { enabled: true, type: THREE.PCFShadowMap, autoUpdate: false, needsUpdate: true },
     update(delta: number) {
@@ -254,14 +275,43 @@ export function createHaven(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
       base.rotation.z = .007 * Math.sin(time * .49 + .8);
       motion.forEach(item => item.update?.(time));
       const reveal = rig.reveal();
-      ocean.update(time, reveal);
-      shafts.update(time, reveal, rig.camera);
+      const destination = Number(night);
+      nightAmount = THREE.MathUtils.lerp(nightAmount, destination, 1 - Math.exp(-5.5 * delta));
+      if (Math.abs(destination - nightAmount) < .004) nightAmount = destination;
+      if (night) nightParticles ??= createNightParticles(scene, modules);
+      if (!night && nightAmount === 0 && nightParticles) {
+        nightParticles.dispose();
+        nightParticles = undefined;
+      }
+      nightParticles?.update(delta, time, reveal, nightAmount);
+      sky.color.copy(daySkyLight).lerp(moonSkyLight, nightAmount);
+      sky.groundColor.copy(dayGroundLight).lerp(moonGroundLight, nightAmount);
+      sun.color.copy(daySun).lerp(moonColor, nightAmount);
+      sky.intensity = THREE.MathUtils.lerp(1.85, .94 + .54 * reveal, nightAmount);
+      ambient.intensity = THREE.MathUtils.lerp(.46, .29 + .40 * reveal, nightAmount);
+      sun.intensity = THREE.MathUtils.lerp(3.7, .93, nightAmount);
+      fill.intensity = THREE.MathUtils.lerp(1.2, .12, nightAmount);
+      bounce.intensity = THREE.MathUtils.lerp(.62, .38, nightAmount);
+      const underwaterNight = nightAmount * reveal;
+      domeGlow.intensity = THREE.MathUtils.lerp(4.8, 14.6, underwaterNight);
+      cabinGlow.intensity = THREE.MathUtils.lerp(3.6, 12.2, underwaterNight);
+      bellyGlow.intensity = THREE.MathUtils.lerp(3.0, 15.5, underwaterNight);
+      ocean.update(time, reveal, nightAmount);
+      shafts.update(time, reveal, rig.camera, nightAmount);
+      skyDome.update(nightAmount);
       skyDome.mesh.visible = reveal < .4;
+      stars.update(time, reveal < .4 ? nightAmount * (1 - reveal / .4) : 0, rig.camera, renderer.getPixelRatio());
       // 潜水镜头下用近距青绿色雾包住整片海床，远景仍恢复晴朗天空。
       const fog = scene.fog as THREE.Fog;
-      fog.near = THREE.MathUtils.lerp(150, 7, reveal);
-      fog.far = THREE.MathUtils.lerp(340, 62, reveal);
-      (scene.background as THREE.Color).copy(skyTone).lerp(deepTone, reveal);
+      // 窄屏为容纳整个水下城会拉远镜头，按到舱群的距离保留夜雾中的近处轮廓。
+      const depthDistance = rig.camera.position.distanceTo(depthFocus);
+      const nightFogNear = Math.max(7, depthDistance - 13);
+      const nightFogFar = Math.max(44, depthDistance + 21);
+      fog.near = THREE.MathUtils.lerp(150, THREE.MathUtils.lerp(7, nightFogNear, nightAmount), reveal);
+      fog.far = THREE.MathUtils.lerp(340, THREE.MathUtils.lerp(62, nightFogFar, nightAmount), reveal);
+      fog.color.copy(deepTone).lerp(nightDeepTone, nightAmount);
+      nightBackground.copy(nightSkyTone).lerp(nightDeepTone, reveal);
+      (scene.background as THREE.Color).copy(skyTone).lerp(deepTone, reveal).lerp(nightBackground, nightAmount);
       // 摇摆幅度很小，主阴影每 0.125 秒刷新一次即可，静态构件仍会随相机变化。
       if (time - shadowTime > .125) {
         renderer.shadowMap.needsUpdate = true;
@@ -269,10 +319,12 @@ export function createHaven(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
       }
     },
     dispose() {
+      nightParticles?.dispose();
       scene.remove(base, drift, ocean.mesh, seabed, skyDome.mesh, sky, sun, fill, bounce, ambient);
       ocean.dispose();
       shafts.dispose();
       skyDome.dispose();
+      stars.dispose();
       motion.forEach(item => item.dispose?.());
       kit.dispose();
       seabed.traverse(obj => {

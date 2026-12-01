@@ -71,7 +71,7 @@ export function buildSurvivor(kit: Kit, parent: THREE.Group, position: Point3, t
   };
 }
 
-function softTexture() {
+export function createSoftParticleTexture() {
   const size = 48;
   const alpha = new Uint8Array(size * size * 4);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
@@ -88,7 +88,7 @@ function softTexture() {
 
 /** 熔炉火焰、火星和烟柱挂在加工区的烟囱位置，坐标与 workshop.ts 对应。 */
 export function buildFireAndSmoke(kit: Kit, root: THREE.Group): Motion {
-  const texture = softTexture();
+  const texture = createSoftParticleTexture();
   const smoke = Array.from({ length: 10 }, (_, i) => {
     const material = new THREE.SpriteMaterial({ map: texture, color: swatch(i % 2 ? 0xb6bdb8 : 0xd0c8b6), depthWrite: false, transparent: true });
     const sprite = new THREE.Sprite(material);

@@ -15,3 +15,21 @@
 **资源与扩展**　主包素材为 `media/mad-water-haven/packaged/ui/glyphs.png`。修改 HUD 文案后执行 `python scripts/build-mad-water-glyphs.py` 重建字形索引和图集；脚本只收集 `content.ts` 中的汉字。场景几何与材质全部由 App 本地生成，不依赖运行时资源分包。新增区域时同步更新 `zones`、`buildings` 和 `scene.ts` 的 `builders`。 [字形脚本](../../scripts/build-mad-water-glyphs.py)
 
 **验证**　`npm.cmd run typecheck` 通过，`npm.cmd test` 36 项全部通过。`npm.cmd run build:target -- mad-water-haven` 通过，`dist/game.bundle.js` 为 WebGL1 构建，主包包含 `dist/resources/packaged/mad-water-haven/ui/glyphs.png`。`npm.cmd run dev:web -- mad-water-haven` 在 642 × 401 横屏和 390 × 844 竖屏联调首屏、七个地面区与「水下城」聚焦、拖动、缩放和净屏，浏览器控制台无错误或着色器警告。微信开发者工具、微信预览和真机触摸待开发者验收。 [验收分工](../AGENT_WORKFLOW.md#5-微信构建与开发者验收)
+
+## 夜景与环境粒子
+
+2026-12-01 在现有 WebGL2 目标 `mad-water-haven` 中增加「夜晚／白天」切换。默认进入白天。切换时保留当前区域及镜头位置，天光、海面、雾色和局部补光随时间过渡。窄屏右侧按钮为系统胶囊留出空间，区域按钮沿用五列两行布局。
+
+夜间海面保留波纹和冷色高光，生活区、观察塔和加工棚的灯位有暖色粒子光晕。加工区甲板前沿的火盆产生火焰与上飘火星，环境中有低密度雾点。进入「水下城」后，镜头周围出现随水流缓慢移动的蓝色粒子。此时暂停水上发射器，夜雾距离随潜水镜头调整，保持舱体、观察窗和海床可见。 [夜间粒子](../../src/game/apps/mad-water-haven/three/night.ts) · [场景装配](../../src/game/apps/mad-water-haven/three/scene.ts)
+
+粒子通过共享 `createParticleLayer` 接入。水上和水下共用一张本地生成贴图与材质，按照水面的绘制顺序各用一个批次，同一时刻绘制当前层。按发射速率和最大寿命预估水上最多约 130 个、水下约 120 个同时存活粒子。回到白天后释放粒子层、局部灯光、火盆几何体和粒子贴图。HUD 新增字形仍随主包交付。
+
+320 × 568、390 × 844、960 × 540 的浏览器检查通过，覆盖首帧、HUD 命中、日夜往返、加工区、夜间潜水和净屏。切回白天后粒子层从场景中移除，Three.js 纹理计数回到基线。独立测试核对共享贴图、按视角暂停和几何体释放。类型检查通过，自动回归 90 项通过、2 项按既有约定跳过。截图与报告位于 `.build/mad-water-night/`。
+
+微信独立产物位于 `.build/releases/mad-water-haven/wechat/`。验收路径为「夜晚 → 加工区 → 水下城 → 白天 → 全景」，再复查夜间净屏和恢复 HUD。微信开发者工具、微信预览和真机本次待开发者验收。
+
+### 星空粒子
+
+夜间全景调低俯角，让地平线、星空和基地同时入镜。沿用各功能区和水下城的取景。夜空使用一组 3,400 个星点，在着色器中按各自的亮度、颜色和相位缓慢闪烁。星点随镜头平移并保持世界朝向，甲板结构参与遮挡，远海渐隐到天色。白天和潜水时关闭星点绘制，场景退出时释放点几何体和材质。 [星点](../../src/game/apps/mad-water-haven/three/stars.ts) · [夜间机位](../../src/game/apps/mad-water-haven/three/camera.ts)
+
+320 × 568、390 × 844、960 × 540 在浏览器复查了夜间全景、绕场拖动、夜间入水、净屏和返回白天。三个视口的夜间全景均提交 3,400 个点，白天和潜水均为 0。截图和报告位于 `.build/mad-water-stars/`。微信独立产物已更新，模拟器与真机待验。

@@ -28,3 +28,4 @@ export const buildings: Record<ZoneId, { footprint: [number, number]; offset?: P
 };
 export const havenTitle = '海上庇护所';
 export const havenControls = ['全景', '净屏', '界面', '拖动环绕 · 双指缩放'];
+export const lightModes = { day: '白天', night: '夜晚' };

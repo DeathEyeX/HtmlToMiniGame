@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Point3 } from '../content';
 import { random } from './palette';
+import { nightSkyShader } from './stars';
 
 export interface Waterline {
   position: Point3;
@@ -80,7 +81,7 @@ export function createOcean(decks: Waterline[], floating: Waterline[]) {
   for (let i = 0; i < positions.count; i++) positions.setXYZ(i, spread(positions.getX(i)), 0, spread(positions.getZ(i)));
   const material = new THREE.ShaderMaterial({
     uniforms: {
-      time: { value: 0 }, reveal: { value: 0 }, footprints: { value: footprints }, axes: { value: axes },
+      time: { value: 0 }, reveal: { value: 0 }, night: { value: 0 }, footprints: { value: footprints }, axes: { value: axes },
       deckDistance: { value: deckDistance }, noiseField: { value: noiseField }, deckBounds: { value: new THREE.Vector2(...deckBounds) }
     },
     defines: { FOOTPRINTS: floating.length },
@@ -98,6 +99,7 @@ export function createOcean(decks: Waterline[], floating: Waterline[]) {
     `,
     fragmentShader: `
       ${waveField}
+      ${nightSkyShader}
       varying vec3 vWorld;
       uniform vec4 footprints[FOOTPRINTS];
       uniform vec3 axes[FOOTPRINTS];
@@ -105,6 +107,7 @@ export function createOcean(decks: Waterline[], floating: Waterline[]) {
       uniform sampler2D noiseField;
       uniform vec2 deckBounds;
       uniform float reveal;
+      uniform float night;
 
       float noise(vec2 p) {
         vec2 i = floor(p), f = fract(p);
@@ -184,9 +187,23 @@ export function createOcean(decks: Waterline[], floating: Waterline[]) {
           water = mix(water, vec3(.92, .98, 1.0), max(foam, outer) * smoothstep(-.45, .05, edge));
         }
         water = mix(vec3(.10, .40, .70), water, 1.0 - smoothstep(112.0, 250.0, length(p)));
+        // 冷色波峰和少量月光保留起伏，避免夜景海面成一整块平色。
+        if (night > 0.0) {
+          vec3 moonSea = water * vec3(.032, .073, .137) + vec3(.003, .008, .023);
+          float moonGlint = pow(max(dot(n, normalize(normalize(vec3(-.22, .53, .37)) + viewer)), 0.0), 54.0);
+          moonSea += vec3(.045, .075, .13) * moonGlint * (.33 + swirls * .67);
+          // Match the far water to the lower night sky so the finite mesh does not create a hard edge.
+          float horizon = smoothstep(120.0, 245.0, length(p));
+          if (horizon > 0.0) {
+            vec3 farSky = sRGBTransferEOTF(vec4(nightSkyColor(-viewer), 1.0)).rgb;
+            moonSea = mix(moonSea, farSky, horizon);
+          }
+          water = mix(water, moonSea, night);
+        }
         float proximity = 1.0 - smoothstep(0.0, 30.0, length(p));
         // 默认半透明让水下桩柱隐隐可见；聚焦水下城时进一步压低透明度，读到避难舱轮廓。
         float alpha = mix(0.90, 0.62, proximity);
+        alpha = mix(alpha, .93, night * (1.0 - reveal));
         alpha = mix(alpha, alpha * .42, reveal * (1.0 - smoothstep(0.0, 16.0, length(p))));
         gl_FragColor = vec4(water, alpha);
         #include <colorspace_fragment>
@@ -197,9 +214,10 @@ export function createOcean(decks: Waterline[], floating: Waterline[]) {
   mesh.name = 'Ocean';
   return {
     mesh,
-    update(time: number, reveal = 0) {
+    update(time: number, reveal: number, night: number) {
       material.uniforms.time.value = time;
       material.uniforms.reveal.value = reveal;
+      material.uniforms.night.value = night;
       floating.forEach(({ position, turn }, i) => {
         footprints[i].x = position[0];
         footprints[i].y = position[2];

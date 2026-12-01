@@ -1,15 +1,15 @@
 import { Container, Graphics, ImageSource, Rectangle, Sprite, Texture } from 'pixi.js';
 import type { HudGesture } from '../../../../framework/platform/WechatPlatform';
-import { havenControls, havenTitle, zoneIds, zones, type ZoneId } from '../content';
+import { havenControls, havenTitle, lightModes, zoneIds, zones, type ZoneId } from '../content';
 import { cell, columns, glyphs } from './glyphs';
 
 type Point = Parameters<HudGesture['move']>[0];
-type Button = { x: number; y: number; w: number; h: number; run: () => void };
+type Button = { id: string; label?: string; x: number; y: number; w: number; h: number; run: () => void };
 const ink = 0xfff7df, clearBlue = 0xc9ebe7, panel = 0x103c46, edge = 0x82c8c3;
 
 export function createHavenHud(
   stage: Container, width: number, height: number, image: WechatMinigame.Image,
-  view: (zone?: ZoneId) => void, zoom: (factor: number) => void
+  view: (zone?: ZoneId) => void, zoom: (factor: number) => void, setNight: (value: boolean) => void
 ) {
   const art = new Graphics();
   const labels = new Container();
@@ -21,6 +21,7 @@ export function createHavenHud(
   const [overview, hide, show, orbitHint] = havenControls;
   const buttons: Button[] = [];
   let selection: ZoneId | undefined;
+  let night = false;
   let clean = false;
   let restoreHint = false;
   let hintTimer: ReturnType<typeof setTimeout> | undefined;
@@ -48,7 +49,7 @@ export function createHavenHud(
     art.roundRect(x, y, w, h, 9).fill({ color: active ? 0x386165 : panel, alpha: active ? .97 : .88 })
       .stroke({ color: active ? tint : edge, width: 1, alpha: active ? .92 : .55 });
     text(label, x + w / 2, y + h / 2, 12, tint, true);
-    buttons.push(button);
+    buttons.push({ ...button, label });
   }
 
   function toggleHud() {
@@ -72,7 +73,9 @@ export function createHavenHud(
     const { safeArea, screenHeight } = wx.getSystemInfoSync();
     const top = Math.max(safeArea?.top ?? 0, wx.getMenuButtonBoundingClientRect?.()?.bottom ?? 0) + margin;
     const bottom = height - (safeArea ? Math.max(0, screenHeight - safeArea.bottom) : 0) - margin;
-    const toggle = { x: width - margin - 58, y: top, w: 58, h: 34, run: toggleHud };
+    // 浏览器预览没有原生胶囊，窄屏仍预留右上角的系统按钮高度。
+    const rightTop = compact ? Math.max(top, 58) : top;
+    const toggle = { id: 'clean', x: width - margin - 58, y: rightTop, w: 58, h: 34, run: toggleHud };
     if (clean) {
       // 提示消失后保留同一点击范围，取景画面可以直接截图。
       if (restoreHint) drawButton(toggle, show);
@@ -80,6 +83,10 @@ export function createHavenHud(
       return;
     }
     drawButton(toggle, hide);
+    drawButton({
+      id: 'night', x: toggle.x, y: rightTop + 42, w: 58, h: 34,
+      run: () => { night = !night; setNight(night); draw(); }
+    }, night ? lightModes.day : lightModes.night, night, night ? 0xffce86 : clearBlue);
 
     art.roundRect(margin, top, compact ? 178 : 232, compact ? 47 : 58, 11)
       .fill({ color: panel, alpha: .86 }).stroke({ color: edge, width: 1, alpha: .55 });
@@ -94,12 +101,12 @@ export function createHavenHud(
     // 竖屏/小屏用五列两行，比三列三行少占一行高度，基地不会被按钮盖住太多。
     const cols = compact ? 5 : ids.length;
     const bar = Math.min(width - margin * 2, compact ? 430 : 730);
-    const gap = 6, w = (bar - gap * (cols - 1)) / cols, h = compact ? 30 : 38;
+    const gap = 6, w = (bar - gap * (cols - 1)) / cols, h = compact ? 32 : 38;
     const rows = Math.ceil(ids.length / cols);
     const first = bottom - rows * (h + gap) + gap;
     for (const [i, id] of ids.entries()) {
       drawButton({
-        x: (width - bar) / 2 + i % cols * (w + gap), y: first + Math.floor(i / cols) * (h + gap), w, h,
+        id: id ?? 'overview', x: (width - bar) / 2 + i % cols * (w + gap), y: first + Math.floor(i / cols) * (h + gap), w, h,
         run: () => { selection = id; view(id); draw(); }
       }, id ? zones[id].title : overview, id === selection, id ? zones[id].color : clearBlue);
     }
@@ -111,7 +118,7 @@ export function createHavenHud(
       art.moveTo(x + 12, y + 18).lineTo(x + 26, y + 18);
       if (i === 0) art.moveTo(x + 19, y + 11).lineTo(x + 19, y + 25);
       art.stroke({ color: ink, width: 1.7, cap: 'round' });
-      buttons.push({ x, y, w: 38, h: 36, run: () => zoom(i === 0 ? .81 : 1.24) });
+      buttons.push({ id: i === 0 ? 'zoom-in' : 'zoom-out', x, y, w: 38, h: 36, run: () => zoom(i === 0 ? .81 : 1.24) });
     }
   }
 
@@ -119,6 +126,7 @@ export function createHavenHud(
   draw();
   return {
     resize(w: number, h: number) { width = w; height = h; draw(); },
+    inspectControls: () => buttons.map(({ id, label, x, y, w, h }) => ({ id, label, x, y, width: w, height: h })),
     beginGesture(point: Point): HudGesture | undefined {
       const button = buttons.find(candidate => inside(candidate, point));
       if (!button) return;

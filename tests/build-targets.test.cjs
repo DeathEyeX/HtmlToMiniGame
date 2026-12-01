@@ -50,10 +50,10 @@ test('each target bundles one application and only its selected modules and pack
     assert(Object.hasOwn(inputs, webgl2Renderer), name);
     assert(Object.keys(inputs).some(file => /^node_modules\/three\//.test(file)), name);
     assert(!Object.keys(inputs).some(file => /^node_modules\/three-platformize\/build\//.test(file)), name);
-    const particles = name === 'quark-test';
+    const particles = name === 'quark-test' || name === 'mad-water-haven';
     assert.equal(Object.hasOwn(inputs, 'src/framework/rendering/createParticleLayer.ts'), particles, name);
     assert.equal(Object.keys(inputs).some(file => /^node_modules\/three\.quarks\//.test(file)), particles, name);
-    assert.equal(packaged.includes('packaged/quark-test/ui/labels.png'), particles, name);
+    assert.equal(packaged.includes('packaged/quark-test/ui/labels.png'), name === 'quark-test', name);
 
     if (!shippedTargets.has(name)) continue;
     assert.deepEqual(packaged, assets, name);
