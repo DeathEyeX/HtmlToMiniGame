@@ -2,6 +2,8 @@
 
 按 App、框架模块或报错关键词找对应记录。记录包含当时的改动、定位依据和验证范围。开发约束与执行步骤见 [AI 业务开发工作流](../AGENT_WORKFLOW.md)。
 
+按技术选择已有做法，或记录外部项目中值得复用的经验，见 [开发经验目录](reuse.md)。
+
 | 查找内容 | 记录 |
 | --- | --- |
 | `mistport`、雾港轶闻、2D/3D 混合、守夜人、满条行动制、单人切片 | [雾港轶闻守夜人](mistport.md) |
@@ -18,6 +20,8 @@
 | `comic-town`、Palm Junction、美漫小镇、范围与复杂度分档 | [Palm Junction 场景试跑](comic-town.md) |
 | `pocket-planet`、微缩星城、球面城市、地平线、跨湾桥、生成对照 | [微缩星城](pocket-planet.md) |
 | `quark-test`、`three.quarks`、粒子批处理、软粒子、粒子生命周期 | [粒子实验室](quark-test.md) |
+| `framework-lab`、多米诺、Rapier 3D、`WXWebAssembly`、固定步长、静态合批、实例化、`detached ArrayBuffer` | [多米诺实验台](framework-lab.md) · [微信 WASM 扩容故障](framework-lab.md#微信-wasm-扩容故障) |
+| `folio-2025`、Bruno Simon、Rapier 选型、场景生成、按需复用 | [开发经验目录](reuse.md) · [物理选型](framework-lab.md#物理引擎选型) |
 | `startGame`、`touchcancel`、OrbitControls、阴影、渲染钩子、触摸回调缺少 `type` | [共享场景运行时](framework.md#共享场景运行时) · [触摸事件类型兼容](framework.md#触摸事件类型兼容) |
 | Three.js r187、`three-platformize`、WebGL2、`WeakRef`、外部 GLB 缓冲区 | [Three.js r187 升级](framework.md#threejs-r187-升级) |
 | `packagedResources`、`runtimeResources`、`--runtime-url`、GLB 外部贴图 | [主包与运行时资源](framework.md#主包与运行时资源) |

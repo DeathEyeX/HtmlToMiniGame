@@ -45,6 +45,8 @@ dist/                            生成的 bundle 和选定素材
 
 只有目标入口可达的代码进入 bundle。模型查看和 Draco 在需要的构建中装配。延迟 `import()` 用于推迟初始化，在单文件 IIFE 中仍属于同一产物。可按需从具体功能导入公共模块，避免全量注册产生额外依赖。[esbuild Tree Shaking](https://esbuild.github.io/api/#tree-shaking)
 
+框架采用 Rapier 3D 作为三维物理引擎。需要物理的 App 在目标配置声明 `"rapier3d": true`，并通过框架加载器初始化。微信构建为这些目标提供 WASM 分包。 [Rapier 接入和微信验收](development/framework-lab.md)
+
 ## 3. 场景切换与失败恢复
 
 1. 每个应用通过 `startGame` 创建上屏 Canvas。框架先探测原生 WebGL2 绘制，再让 Three 与 Pixi 依次使用同一个上下文。Three 核心和扩展来自官方 `three` 包，微信 Canvas 和触摸仍由 `three-platformize` 的 `WechatGamePlatform` 接入。

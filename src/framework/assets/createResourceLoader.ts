@@ -20,7 +20,7 @@ function remember<T>(cache: Map<string, Promise<T>>, key: string, load: () => Pr
   return pending;
 }
 
-function mount(name: string) {
+export function mountResourceSubpackage(name: string) {
   return remember(mountedSubpackages, name, () => new Promise<void>((resolve, reject) => {
     wx.loadSubpackage({
       name,
@@ -88,7 +88,7 @@ export function createResourceLoader(source: ResourceSource) {
         throw error;
       }
     }
-    if (source.kind === 'subpackage') await mount(source.name);
+    if (source.kind === 'subpackage') await mountResourceSubpackage(source.name);
     return read(base + file);
   }
 

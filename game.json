@@ -1,3 +1,9 @@
 {
-  "deviceOrientation": "portrait"
+  "deviceOrientation": "portrait",
+  "subpackages": [
+    {
+      "name": "rapier3d-wasm",
+      "root": "dist/resources/physics"
+    }
+  ]
 }

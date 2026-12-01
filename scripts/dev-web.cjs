@@ -35,6 +35,7 @@ function webBuildOptions(name, { browserCheck = false, release = false, liveRelo
     define: {
       ...options.define,
       GAME_BROWSER_CHECK: JSON.stringify(browserCheck),
+      GAME_WEB_BUILD: 'true',
       GAME_WEB_MODEL_URL: files.has(modelUrl) ? JSON.stringify(modelUrl) : 'undefined'
     },
     plugins: [{

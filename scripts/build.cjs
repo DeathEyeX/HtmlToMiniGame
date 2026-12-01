@@ -1,12 +1,14 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { parseArgs } = require('node:util');
+const { brotliCompressSync, constants: { BROTLI_PARAM_QUALITY } } = require('node:zlib');
 const { buildSync } = require('esbuild');
 const targets = require('./targets.json');
 const { writeRelease, publishFiles, outputEntries, pruneEmptyDirectories } = require('./release-output.cjs');
 
 const root = fs.realpathSync(path.resolve(__dirname, '..'));
 const renderer = 'webgl2';
+const rapierSubpackage = { name: 'rapier3d-wasm', root: 'dist/resources/physics' };
 const platformDefines = Object.freeze({
   performance: 'globalThis.performance',
   Intl: 'globalThis.Intl'
@@ -51,8 +53,11 @@ function runtimeUrlFor(name, value) {
 }
 
 function targetBuildOptions(name, runtimeUrl) {
-  const { entry } = targetConfig(name);
-  return entryBuildOptions(entry, runtimeUrlFor(name, runtimeUrl));
+  const { entry, rapier3d } = targetConfig(name);
+  const options = entryBuildOptions(entry, runtimeUrlFor(name, runtimeUrl));
+  // wasm-bindgen 默认由 bundler 导入 WASM。选用 Rapier 的目标改由两端各自实例化，再注入导出。
+  if (rapier3d) options.loader = { '.wasm': 'empty' };
+  return options;
 }
 
 function entryBuildOptions(entry, url) {
@@ -72,6 +77,7 @@ function entryBuildOptions(entry, url) {
       WeakRef: 'threeWebGLWeakRef',
       FinalizationRegistry: 'threeWebGLFinalizationRegistry',
       GAME_BROWSER_CHECK: 'false',
+      GAME_WEB_BUILD: 'false',
       GAME_RUNTIME_ASSET_URL: url ? JSON.stringify(url) : 'undefined'
     },
     metafile: true,
@@ -106,23 +112,41 @@ function readAssetDirectory(directory, prefix) {
 }
 
 function listTargetAssets(name, runtimeUrl) {
-  const { assets = [], packagedResources, runtimeResources } = targetConfig(name);
+  const { assets = [], packagedResources, runtimeResources, rapier3d } = targetConfig(name);
   return [
     ...assets.map(file => ({ file, source: assetPath(file) })),
     ...(packagedResources ? readAssetDirectory(packagedResources, `packaged/${name}`) : []),
-    ...(runtimeResources && !runtimeUrl ? readAssetDirectory(runtimeResources, name) : [])
+    ...(runtimeResources && !runtimeUrl ? readAssetDirectory(runtimeResources, name) : []),
+    ...(rapier3d ? [
+      {
+        file: 'physics/rapier3d.wasm',
+        source: path.join(root, 'node_modules', '@dimforge', 'rapier3d', 'rapier_wasm3d_bg.wasm'),
+        wechatBrotli: true
+      },
+      {
+        file: 'physics/rapier3d-license.txt',
+        source: path.join(root, 'node_modules', '@dimforge', 'rapier3d', 'LICENSE')
+      }
+    ] : [])
   ];
 }
 
 function readAssets(name, runtimeUrl) {
-  return listTargetAssets(name, runtimeUrl).map(({ file, source }) => ({ file, bytes: fs.readFileSync(source) }));
+  return listTargetAssets(name, runtimeUrl).map(({ file, source, wechatBrotli }) => {
+    const bytes = fs.readFileSync(source);
+    return wechatBrotli
+      ? { file: `${file}.br`, bytes: brotliCompressSync(bytes, { params: { [BROTLI_PARAM_QUALITY]: 9 } }) }
+      : { file, bytes };
+  });
 }
 
 function packageConfig(original, selected) {
   const config = JSON.parse(original.toString('utf8'));
-  const managed = new Set(Object.keys(targets).filter(name => targets[name].runtimeResources));
+  const managed = new Map(Object.keys(targets).filter(name => targets[name].runtimeResources)
+    .map(name => [name, `dist/resources/${name}`]));
+  managed.set(rapierSubpackage.name, rapierSubpackage.root);
   const existing = config.subpackages ?? [];
-  const subpackages = existing.filter(pkg => !managed.has(pkg.name) || pkg.root !== `dist/resources/${pkg.name}`);
+  const subpackages = existing.filter(pkg => !managed.has(pkg.name) || managed.get(pkg.name) !== pkg.root);
   subpackages.push(...selected);
   if (JSON.stringify(existing) === JSON.stringify(subpackages)) return original;
   if (subpackages.length) config.subpackages = subpackages;
@@ -131,9 +155,11 @@ function packageConfig(original, selected) {
 }
 
 function targetOutputs(name, bundle, assets, runtimeUrl) {
-  const subpackages = targetConfig(name).runtimeResources && !runtimeUrl
+  const { runtimeResources, rapier3d } = targetConfig(name);
+  const subpackages = runtimeResources && !runtimeUrl
     ? [{ name, root: `dist/resources/${name}` }]
     : [];
+  if (rapier3d) subpackages.push(rapierSubpackage);
   const outputs = new Map(assets.map(({ file, bytes }) => [path.join('dist', 'resources', file), bytes]));
   outputs.set(path.join('dist', 'game.bundle.js'), Buffer.from(bundle));
   for (const { root: packageRoot } of subpackages) {
