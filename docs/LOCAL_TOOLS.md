@@ -122,3 +122,10 @@ Web 导出沿用目标入口、浏览器平台适配和素材清单，由框架�
 ~~~powershell
 python -m http.server 8080 --bind 127.0.0.1 --directory .build/releases
 ~~~
+
+本地检查 Web 开发产物时，在仓库根目录运行下列命令，然后打开 `http://127.0.0.1:8765/`。通过 `file://` 打开产物的 `index.html` 时，浏览器可能拒绝将同目录的图集上传到 WebGL，出现 3D 场景可见但 HUD 缺失的情况。 [复验记录](development/mad-water-haven.md#web-构建的-hud-贴图)
+
+~~~powershell
+npm.cmd run build:dev -- mad-water-haven --web
+python -m http.server 8765 --bind 127.0.0.1 --directory .build/dev/web
+~~~

@@ -33,3 +33,9 @@
 夜间全景调低俯角，让地平线、星空和基地同时入镜。沿用各功能区和水下城的取景。夜空使用一组 3,400 个星点，在着色器中按各自的亮度、颜色和相位缓慢闪烁。星点随镜头平移并保持世界朝向，甲板结构参与遮挡，远海渐隐到天色。白天和潜水时关闭星点绘制，场景退出时释放点几何体和材质。 [星点](../../apps/mad-water-haven/src/three/stars.ts) · [夜间机位](../../apps/mad-water-haven/src/three/camera.ts)
 
 320 × 568、390 × 844、960 × 540 在浏览器复查了夜间全景、绕场拖动、夜间入水、净屏和返回白天。三个视口的夜间全景均提交 3,400 个点，白天和潜水均为 0。截图和报告位于 `.build/mad-water-stars/`。微信独立产物已更新，模拟器与真机待验。
+
+## Web 构建的 HUD 贴图
+
+`npm.cmd run build:dev -- mad-water-haven --web` 产物包含 `dist/resources/packaged/mad-water-haven/ui/glyphs.png`。在 Edge 用 `file://` 直接打开产物时，3D 场景能绘制，PNG 也能解码，但 Pixi 首次上传图集时触发 `texImage2D` 的 `SecurityError`，HUD 随之停止绘制。
+
+同一产物通过本地 HTTP 子路径访问时，字形图集返回 HTTP 200，标题、底部区域按钮和右侧控制均可见。「夜晚」按钮可切换到「白天」，浏览器控制台没有错误。Web 产物通过 HTTP 或 HTTPS 提供页面及其相对资源。 [本地预览命令](../LOCAL_TOOLS.md#独立发布产物)

@@ -4,7 +4,9 @@
 
 在实际取景角度和目标视口先预览体块。镜头看不到关键标牌时优先调整朝向，主体被 HUD 压住时先核对取景和布局。修改既有 App 时，从当前场景和相机约束出发，借用已验证的取景或触摸处理方法。
 
-截图固定视口、相机和可控的动画时点。首屏之外再拍一个受改动影响的状态，例如切换尺度、进入建造或聚焦地标。采用项目 HUD 检查时，从 `inspectControls()` 获取触摸位置，验证点击后的实际画面。对照时指出具体问题与证据，避免以色彩数量、边缘密度或“看起来更精致”单独代替判断。 [视觉评分参考](https://github.com/majidmanzarpour/threejs-game-skills/blob/main/skills/threejs-aaa-graphics-builder/references/visual-scorecard.md)
+首屏之外再拍一个受改动影响的状态，例如聚焦连接处、进入建造或缩放到目标距离。看得见的结构重点检查承托、间隙、穿插和路径连续性。采用项目 HUD 检查时，从 `inspectControls()` 获取触摸位置，验证点击后的实际画面。对照时指出具体问题与证据。 [视觉评分参考](https://github.com/majidmanzarpour/threejs-game-skills/blob/main/skills/threejs-aaa-graphics-builder/references/visual-scorecard.md)
+
+对照生成方案时，固定画面视口、DPR、相机、光照、渲染设置和可控的动画时点。当前被比较的参数才随方案变化。先说清哪些结构或交互更容易辨认，再记录各版的绘制调用和三角形数。两项可能朝相反方向变化，涉及性能结论时还需同设备帧时。 [绘制成本](webgl2.md)
 
 对比镜头取景时，等连续渲染帧里的相机稳定再截图。可投影主体的世界包围盒，比较屏幕占比和 HUD 边距，同时用截图确认遮挡与周边空间关系。
 
