@@ -1,7 +1,7 @@
 import { Color, type PerspectiveCamera, Scene, type WebGLRenderer } from 'three';
 import type { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import type { RoutedTouchEvent } from '../platform/WechatPlatform';
-import { createWebGL2Renderer } from '../rendering/createWebGL2Renderer';
+import type { RoutedTouchEvent } from '../platform/wechat/WechatPlatform';
+import { createWebGL2Renderer } from '../rendering/webgl2/createWebGL2Renderer';
 import { loadHud } from '../ui/loadHud';
 import type { CreateHudView, HudControlBounds } from '../ui/PixiHud';
 import { createAnimationFrameDriver, createGameLoop } from './createGameLoop';

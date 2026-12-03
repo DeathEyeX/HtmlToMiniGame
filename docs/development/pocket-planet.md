@@ -21,7 +21,7 @@
 
 ## 构建与验收
 
-网页联调用 `npm.cmd run dev:web -- pocket-planet`。独立微信产物用 `npm.cmd run build:target -- pocket-planet --isolated` 生成于 `.build/releases/pocket-planet/wechat/`。
+网页联调用 `npm.cmd run dev:web -- pocket-planet`。微信联调用 `npm.cmd run build:dev -- pocket-planet --wechat`，刷新 `.build/dev/wechat/`。独立微信产物用 `npm.cmd run build:release -- pocket-planet --wechat` 生成于 `.build/releases/pocket-planet/wechat/`。
 
 全仓类型检查通过。三种视口的 WebGL2 首帧、HUD 命中、视角往返、拖动和 GLB 加载均通过。接入版每帧实测 13 次 Three.js 绘制调用、92,290 个三角形。微信隔离包核对了目标入口、GLB 分包及主包图集。全仓回归 87 项通过、2 项按既有约定跳过，另有 1 项打包断言在 `quark-test` 缺少共享 WebGL2 渲染器时失败。临时在测试进程中排除该目标后，其余目标的打包检查通过。
 

@@ -8,8 +8,8 @@ const { outputFiles: [bundle] } = buildSync({
     contents: `
       export { loadModelGLB } from './src/framework/assets/model/loadModelGLB';
       export { ModelLoadAttempt } from './src/framework/assets/model/ModelLoadAttempt';
-      export { WechatPlatform } from './src/framework/platform/WechatPlatform';
-      export { readOceanModel } from './src/game/apps/ocean-shelter/three/assets';
+      export { WechatPlatform } from './src/framework/platform/wechat/WechatPlatform';
+      export { readOceanModel } from './apps/ocean-shelter/src/three/assets';
     `,
     resolveDir: process.cwd()
   },

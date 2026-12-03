@@ -34,10 +34,10 @@ Open the local URL printed in the terminal. On the Showcase home screen, the blu
 After installing dependencies, build the target from the repository root to generate its code and assets.
 
 ```sh
-npm run build:target -- showcase
+npm run build:dev -- showcase --wechat
 ```
 
-Import the repository root into WeChat DevTools as a Mini Game project. If your account lacks access to the configured AppID, choose a Mini Game AppID you can use during import, then click **Compile**. To switch apps, replace `showcase` in the command with the target ID, rebuild, and click **Compile** again. All targets share `dist/` and the build-managed subpackage entries in `game.json`. The browser preview builds in memory and can run alongside WeChat DevTools. [Local development and WeChat testing workflow (Chinese)](docs/AGENT_WORKFLOW.md#4-本地网页联调)
+Import `.build/dev/wechat/` into WeChat DevTools as a Mini Game project, choose an AppID you can use, and click **Compile**. To switch apps, set the target ID, rebuild, and compile again in the same directory. Web development files go into `.build/dev/web/`, and `dev:web` provides live browser preview. Use `build:release` to produce separate outputs under `.build/releases/<app-id>/<destination>/`. [Build and output directories (Chinese)](docs/LOCAL_TOOLS.md#独立发布产物)
 
 ## Example apps
 
@@ -62,17 +62,17 @@ Run `npm run build:list` for the full list. Running the three model examples req
 | Path | Purpose |
 | --- | --- |
 | [`src/framework/`](src/framework/) | Platform adapters, shared rendering and input, and asset loading |
-| [`src/game/apps/`](src/game/apps/) | App entry points, Three.js scenes, and PixiJS HUDs |
+| [`apps/`](apps/) | App entry points, scenes, HUDs, and app-owned assets |
 | [`src/game/common/`](src/game/common/) | Scenes, gameplay, and UI shared by multiple apps |
-| [`media/`](media/) | HUD atlases, models, textures, and other source assets |
+| [`media/`](media/) | Assets shared across apps |
 | [`scripts/targets.json`](scripts/targets.json) | Target entry points, WebGL modes, and asset declarations |
 
-To add an app, use `startGame` in `src/game/apps/<app-id>/main.ts` to assemble the scene and HUD, then register the target under the same ID in `scripts/targets.json`. The framework initializes WebGL2 for every target. [Adding apps and assets (Chinese)](docs/ARCHITECTURE_AND_USAGE.md#5-新增应用和素材)
+To add an app, use `startGame` in `apps/<app-id>/src/main.ts` to assemble the scene and HUD, then register the target under the same ID in `scripts/targets.json`. The framework initializes WebGL2 for every target. [Adding apps and assets (Chinese)](docs/ARCHITECTURE_AND_USAGE.md#5-新增应用和素材)
 
-`packagedResources` ship in the main WeChat package, and `runtimeResources` ship in a WeChat subpackage by default. To build `ocean-shelter` with remote assets, host the contents of `media/ocean-shelter/runtime/` with the directory structure intact. Replace the example URL with your asset directory URL. [Runtime asset configuration (Chinese)](docs/ARCHITECTURE_AND_USAGE.md#运行时资源)
+`packagedResources` ship in the main WeChat package, and `runtimeResources` ship in a WeChat subpackage by default. To build `ocean-shelter` with remote assets, host the contents of `apps/ocean-shelter/assets/runtime/` with the directory structure intact. Replace the example URL with your asset directory URL. [Runtime asset configuration (Chinese)](docs/ARCHITECTURE_AND_USAGE.md#运行时资源)
 
 ```sh
-npm run build:target -- ocean-shelter --runtime-url https://assets.example.com/ocean-shelter/v1/
+npm run build:release -- ocean-shelter --platform wechat --runtime-url https://assets.example.com/ocean-shelter/v1/
 ```
 
 ## Development checks and documentation
@@ -82,7 +82,7 @@ npm run typecheck
 npm test
 ```
 
-Local tools cover HTML prototype migration, headless browser startup, HUD touch bounds, and WeChat build auditing. Use the `migrate:html` script with `--scaffold` to create a buildable starting point for a prototype that needs manual adaptation. Run `npm run build:web -- ocean-shelter` for deployable web files or `npm run build:target -- ocean-shelter --isolated` for a separately importable WeChat project. [Local tools guide (Chinese)](docs/LOCAL_TOOLS.md)
+Local tools cover HTML prototype migration, headless browser startup, HUD touch bounds, and WeChat build auditing. Use the `migrate:html` script with `--scaffold` to create a buildable starting point for a prototype that needs manual adaptation. [Local tools guide (Chinese)](docs/LOCAL_TOOLS.md)
 
 Earlier documentation refers to this project as `PixiWechatTest`. Substitute your repository path for the local paths shown in those examples.
 

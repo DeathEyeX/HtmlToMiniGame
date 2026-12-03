@@ -1,5 +1,5 @@
 import { Container, Graphics } from 'pixi.js';
-import type { HudGesture } from '../../../framework/platform/WechatPlatform';
+import type { HudGesture } from '../../../framework/platform/wechat/WechatPlatform';
 import type { CreateHudView } from '../../../framework/ui/PixiHud';
 
 type Point = Parameters<HudGesture['move']>[0];

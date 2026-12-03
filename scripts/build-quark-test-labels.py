@@ -17,7 +17,7 @@ CASES = [
 
 
 def main():
-    path = Path(__file__).resolve().parents[1] / "media/quark-test/packaged/ui/labels.png"
+    path = Path(__file__).resolve().parents[1] / "apps/quark-test/assets/packaged/ui/labels.png"
     font_path = Path("C:/Windows/Fonts/msyhbd.ttc")
     image = Image.new("RGBA", (600, 642))
     draw = ImageDraw.Draw(image)

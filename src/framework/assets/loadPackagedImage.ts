@@ -1,4 +1,4 @@
-import { createWechatTextureImage } from '../rendering/miniGameTextureSources';
+import { createWechatTextureImage } from '../rendering/webgl2/miniGameTextureSources';
 
 export function loadPackagedImage(path: string) {
   return new Promise<ReturnType<typeof wx.createImage>>((resolve, reject) => {

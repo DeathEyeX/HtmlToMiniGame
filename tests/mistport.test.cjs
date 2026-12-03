@@ -9,7 +9,7 @@ function load(entry) {
   return module.exports;
 }
 
-const { createSession } = load('src/game/apps/mistport/game/session.ts');
+const { createSession } = load('apps/mistport/src/game/session.ts');
 
 function advance(session, seconds) {
   const steps = Math.ceil(seconds * 30);

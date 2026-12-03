@@ -4,7 +4,7 @@ import {
 import 'pixi.js/graphics';
 // Pixi's CSP adapter substitutes static uniform and UBO synchronization.
 import 'pixi.js/unsafe-eval';
-import type { HudGesture } from '../platform/WechatPlatform';
+import type { HudGesture } from '../platform/wechat/WechatPlatform';
 
 type Point = Parameters<HudGesture['move']>[0];
 declare const GAME_BROWSER_CHECK: boolean;

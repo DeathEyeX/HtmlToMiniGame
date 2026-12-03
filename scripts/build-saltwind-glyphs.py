@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 root = Path(__file__).resolve().parent.parent
-app = root / 'src/game/apps/saltwind-haven'
+app = root / 'apps/saltwind-haven/src'
 glyphs = ''.join(sorted(set(re.findall(r'[\u4e00-\u9fff·]', (app / 'content.ts').read_text(encoding='utf-8')))))
 cell, columns = 64, 8
 atlas = Image.new('RGBA', (cell * columns, cell * ((len(glyphs) + columns - 1) // columns)))
@@ -17,7 +17,7 @@ for i, glyph in enumerate(glyphs):
     left, top, right, bottom = draw.textbbox((0, 0), glyph, font=font)
     draw.text((x + (cell - left - right) / 2, y + (cell - top - bottom) / 2), glyph, font=font, fill='white')
 
-out = root / 'media/saltwind-haven/packaged/ui'
+out = root / 'apps/saltwind-haven/assets/packaged/ui'
 out.mkdir(parents=True, exist_ok=True)
 atlas.save(out / 'glyphs.png', optimize=True)
 (app / 'hud/glyphs.ts').write_text(

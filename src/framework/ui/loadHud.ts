@@ -1,5 +1,5 @@
 import type { CreateHudView } from './PixiHud';
-import { installPerformanceClock } from '../platform/installPerformanceClock';
+import { installPerformanceClock } from '../platform/wechat/installPerformanceClock';
 
 export async function loadHud(
   canvas: ReturnType<typeof wx.createCanvas>,

@@ -4,7 +4,7 @@ const { buildSync } = require('esbuild');
 const { PerspectiveCamera, Vector3 } = require('three');
 
 const { outputFiles: [bundle] } = buildSync({
-  entryPoints: ['src/game/apps/ocean-shelter/three/OceanCamera.ts'],
+  entryPoints: ['apps/ocean-shelter/src/three/OceanCamera.ts'],
   bundle: true, platform: 'node', format: 'cjs', write: false, external: ['three']
 });
 const cameraModule = { exports: {} };

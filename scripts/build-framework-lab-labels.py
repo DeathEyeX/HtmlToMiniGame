@@ -4,7 +4,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 def main():
-    path = Path(__file__).resolve().parents[1] / "media/framework-lab/packaged/ui/labels.png"
+    path = Path(__file__).resolve().parents[1] / "apps/framework-lab/assets/packaged/ui/labels.png"
     font_path = Path("C:/Windows/Fonts/msyhbd.ttc")
     image = Image.new("RGBA", (550, 254))
     draw = ImageDraw.Draw(image)

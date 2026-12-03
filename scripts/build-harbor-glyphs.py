@@ -8,8 +8,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 ROOT = Path(__file__).resolve().parents[1]
-APP = ROOT / "src/game/apps/tidal-harbor"
-MEDIA = ROOT / "media/tidal-harbor/packaged/ui"
+APP = ROOT / "apps/tidal-harbor/src"
+MEDIA = ROOT / "apps/tidal-harbor/assets/packaged/ui"
 CELL = 40
 COLUMNS = 16
 

@@ -2,7 +2,7 @@
 
 ## 范围
 
-2026-11-25。新增独立构建目标 `cloud-village`，入口 `src/game/apps/cloud-village/main.ts`。改动集中在 App 目录；共享改动仅 `scripts/targets.json` 增加同名目标、`scripts/build-cloud-village-glyphs.py` 新增字形烘焙脚本。
+2026-11-25。新增独立构建目标 `cloud-village`，入口 `apps/cloud-village/src/main.ts`。改动集中在 App 目录；共享改动仅 `scripts/targets.json` 增加同名目标、`scripts/build-cloud-village-glyphs.py` 新增字形烘焙脚本。
 
 与既有 `sky-village` 的关系：按用户要求**完全重新构建**，不采用 `SKY_VILLAGE_AGENT.md`（包外任务书）任何内容，也不读取 `sky-village` 的实现；`sky-village` 目标与其归档保持原样未动。本作所有设计只依据用户提供的《云端筑村 SKY VILLAGE》示意图。
 
@@ -38,7 +38,7 @@
 - `copy.ts`：全部文案与字号，是字形烘焙的唯一来源。
 - `CloudVillageHud.ts`：顶栏分数/连击/层数/阶段名/十格稳定度条（危险态朱砂 + 全屏闪烁描边）、判定反馈弹层（上浮淡出、Perfect 金色）、三套面板与开关滑钮。**手势路由**：面板打开时吞掉全部触摸防止穿透误释放，游戏中只有暂停按钮被认领，其余交还场景。
 - `sfx.ts`：WebAudio 单音（微信 `wx.createWebAudioContext` / 浏览器回落）与 `vibrateShort`/`navigator.vibrate` 震动，全部 try/catch 降级。
-- `glyphs.ts` + `media/cloud-village/packaged/ui/glyphs.png`：由脚本生成，75 帧，1024×465，86,775 字节。
+- `glyphs.ts` + `apps/cloud-village/assets/packaged/ui/glyphs.png`：由脚本生成，75 帧，1024×465，86,775 字节。
 
 **脚本**：`scripts/build-cloud-village-glyphs.py` 解析 `copy.ts` 文案 + 三档数字（34/24/20）与符号 `+×%,`，2× 烘焙输出图集与 `glyphs.ts`（键名经 JSON 加引号，`d34_+` 等非标识符键才能通过 tsc）。
 
@@ -46,7 +46,7 @@
 
 - `npm.cmd run typecheck` 通过。
 - `npm.cmd test` **69 项通过**，其中 `tests/cloud-village.test.cjs` 11 项：六阶区间与模块总高、判定分级边界、Perfect ×4 = +800、稳定度夹取、重心余量与单侧塔坍塌、菜单演示塔且释放无效、对齐释放的计分/连击/阶段推进、野蛮释放滑落清连击、暂停冻结钟摆、单侧偏移打到结算并写档、存档读写与损坏回落。
-- `npm.cmd run build:target -- cloud-village`：`dist/game.bundle.js` 1,071,711 字节 / 391 模块，`dist/resources/packaged/cloud-village/ui/glyphs.png` 86,775 字节。
+- 当时的微信构建产物为`dist/game.bundle.js` 1,071,711 字节 / 391 模块，`dist/resources/packaged/cloud-village/ui/glyphs.png` 86,775 字节。
 - `npm.cmd run test:browser -- cloud-village --device phone --device compact --hud`：**0 错误 0 告警**，HUD 巡检仅 `start` 按钮且无 issues。
 - `npm.cmd run dev:web -- cloud-village` 浏览器交互联调（Playwright 点击 + 像素统计断言）：
   - 菜单 → 点击开始建造 → 左上分数区与右上稳定度区由空转有；

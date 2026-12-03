@@ -2,7 +2,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { parseArgs } = require('node:util');
 const esbuild = require('esbuild');
-const { listTargetAssets, targetBuildOptions, targetConfig } = require('./build.cjs');
+const { listTargetAssets } = require('./target-assets.cjs');
+const { targetBuildOptions } = require('./wechat-build-options.cjs');
+const { targetConfig } = require('./target-config.cjs');
 const { loadViteProject } = require('./vite-web.cjs');
 
 function webBuildOptions(name, { browserCheck = false, release = false, liveReload = !release } = {}) {

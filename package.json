@@ -2,14 +2,14 @@
   "name": "pixiwechattest",
   "version": "1.0.0",
   "description": "TypeScript、Three.js 与 PixiJS 微信小游戏框架",
-  "main": "game.js",
   "scripts": {
     "dev:web": "node scripts/dev-web.cjs",
     "migrate:html": "node scripts/migrate-html.cjs",
     "typecheck": "tsc --noEmit",
-    "build:target": "node scripts/build.cjs",
     "build:web": "node scripts/build-web.cjs",
-    "build:list": "node scripts/build.cjs --list",
+    "build:dev": "node scripts/build-platform.cjs dev",
+    "build:release": "node scripts/build-platform.cjs release",
+    "build:list": "node scripts/build-platform.cjs list",
     "build:report": "node scripts/build-report.cjs",
     "test:browser": "node scripts/browser-check.cjs",
     "test": "node --test tests/*.test.cjs"

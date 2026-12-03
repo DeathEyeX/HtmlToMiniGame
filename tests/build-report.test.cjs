@@ -5,8 +5,11 @@ const { readAssets } = require('../scripts/build.cjs');
 const { createBuildReport, inspectModelAssets, inspectLoaderCalls } = require('../scripts/build-report.cjs');
 
 test('report keeps ocean HUD in the main package and accounts for local and remote runtime files', () => {
-  const gameConfig = fs.readFileSync('game.json');
-  const originalBundle = fs.readFileSync('dist/game.bundle.js');
+  const template = 'scripts/wechat/project/game.json';
+  const gameConfig = fs.readFileSync(template);
+  const rootOutputs = () => ['game.json', 'dist/game.bundle.js']
+    .map(file => fs.existsSync(file) ? fs.readFileSync(file) : undefined);
+  const previousOutputs = rootOutputs();
   const local = createBuildReport('ocean-shelter');
   const remote = createBuildReport('ocean-shelter', 'https://example.invalid/ocean');
   assert.equal(local.passed, true, JSON.stringify(local.errors));
@@ -24,8 +27,8 @@ test('report keeps ocean HUD in the main package and accounts for local and remo
   assert(local.bundle.groups.some(group => group.group === 'node_modules/three-platformize'));
   assert(local.bundle.groups.some(group => group.group === 'node_modules/three'));
   assert.deepEqual(local.references, remote.references);
-  assert.deepEqual(fs.readFileSync('game.json'), gameConfig);
-  assert.deepEqual(fs.readFileSync('dist/game.bundle.js'), originalBundle);
+  assert.deepEqual(fs.readFileSync(template), gameConfig);
+  assert.deepEqual(rootOutputs(), previousOutputs);
 });
 
 test('report detects open GLB headers, missing glTF dependencies and static HUD or HDR load paths', () => {
@@ -40,9 +43,9 @@ test('report detects open GLB headers, missing glTF dependencies and static HUD 
   const invalid = inspectModelAssets([{ file: 'bad.glb', bytes: Buffer.from('bad') }]);
   assert.equal(invalid.errors[0].code, 'INVALID_MODEL');
   const refs = inspectLoaderCalls('ocean-shelter', [
-    'src/game/apps/ocean-shelter/hud/assets.ts',
-    'src/game/apps/ocean-shelter/three/assets.ts',
-    'src/game/apps/ocean-shelter/three/OceanShelter.ts'
+    'apps/ocean-shelter/src/hud/assets.ts',
+    'apps/ocean-shelter/src/three/assets.ts',
+    'apps/ocean-shelter/src/three/OceanShelter.ts'
   ], assets);
   assert.deepEqual(new Set(refs.errors.flatMap(error => error.expected)), new Set([hdr, glyphs]));
   assert(refs.dynamic.length > 0);

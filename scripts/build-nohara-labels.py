@@ -8,8 +8,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 ROOT = Path(__file__).resolve().parents[1]
-APP = ROOT / "src/game/apps/nohara-house"
-MEDIA = ROOT / "media/nohara-house/packaged/ui"
+APP = ROOT / "apps/nohara-house/src"
+MEDIA = ROOT / "apps/nohara-house/assets/packaged/ui"
 CELL = 48
 COLUMNS = 12
 

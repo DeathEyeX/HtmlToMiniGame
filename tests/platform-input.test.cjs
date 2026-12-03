@@ -6,7 +6,7 @@ const { buildSync } = require('esbuild');
 const { outputFiles: [bundle] } = buildSync({
   stdin: {
     contents: `
-      export { WechatPlatform } from './src/framework/platform/WechatPlatform';
+      export { WechatPlatform } from './src/framework/platform/wechat/WechatPlatform';
       export { PerspectiveCamera } from 'three';
       export { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     `,

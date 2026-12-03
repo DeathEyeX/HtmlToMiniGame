@@ -37,7 +37,7 @@ def main():
         draw_label(image, text, (0, 188 + index * 32, 360, 32), caption)
     for index, text in enumerate(("DEPOT VIEW", "OVERVIEW")):
         draw_label(image, text, (index * 220, 320, 220, 40), button, centered=True)
-    destination = ROOT / "media/comic-town/packaged/ui/labels.png"
+    destination = ROOT / "apps/comic-town/assets/packaged/ui/labels.png"
     destination.parent.mkdir(parents=True, exist_ok=True)
     image.save(destination, optimize=True)
 

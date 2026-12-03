@@ -3,7 +3,7 @@ const path = require('node:path');
 const { parseArgs } = require('node:util');
 const ts = require('typescript');
 const {
-  compileTarget, readAssets, targetConfig, runtimeUrlFor, targetOutputs, packageConfig, renderer
+  compileTarget, readAssets, targetConfig, runtimeUrlFor, wechatProjectOutputs, renderer
 } = require('./build.cjs');
 
 const root = path.resolve(__dirname, '..');
@@ -68,7 +68,7 @@ function loaderCall(expression) {
 
 function inspectLoaderCalls(name, inputs, assets) {
   const files = new Set(assets.map(({ file }) => file));
-  const sources = inputs.filter(file => /^src\/game\/.*\.[cm]?[jt]s$/u.test(file))
+  const sources = inputs.filter(file => /^(?:apps|src\/game)\/.*\.[cm]?[jt]s$/u.test(file))
     .map(file => ts.createSourceFile(file, fs.readFileSync(path.join(root, file), 'utf8'), ts.ScriptTarget.Latest, true));
   const aliases = new Map();
   const errors = [];
@@ -130,7 +130,7 @@ function moduleBreakdown(inputs) {
     const parts = file.split('/');
     const group = parts[0] === 'node_modules'
       ? parts.slice(0, parts[1]?.startsWith('@') ? 3 : 2).join('/')
-      : parts.slice(0, parts[2] === 'apps' ? 4 : parts[1] === 'game' ? 3 : 2).join('/');
+      : parts.slice(0, parts[0] === 'src' && parts[1] === 'game' ? 3 : 2).join('/');
     byGroup.set(group, (byGroup.get(group) ?? 0) + bytesInOutput);
   }
   return [...byGroup].map(([group, bytes]) => ({ group, bytes })).sort((a, b) => b.bytes - a.bytes);
@@ -143,9 +143,8 @@ function createBuildReport(name, requestedUrl) {
   const bundled = readAssets(name, runtimeUrl);
   const assets = runtimeUrl ? readAssets(name) : bundled;
   const bundledNames = new Set(bundled.map(({ file }) => file));
-  const { outputs, subpackages } = targetOutputs(name, bundle.contents, bundled, runtimeUrl);
-  outputs.set('game.js', fs.readFileSync(path.join(root, 'game.js')));
-  outputs.set('game.json', packageConfig(fs.readFileSync(path.join(root, 'game.json')), subpackages));
+  const { outputs, subpackages } = wechatProjectOutputs(name, bundle.contents, bundled, runtimeUrl);
+  outputs.delete('project.config.json');
   const files = [...outputs].map(([file, bytes]) => ({ file: file.split(path.sep).join('/'), bytes: bytes.length }));
   const inSubpackage = (file, prefix) => file.file.startsWith(`${prefix}/`);
   const models = inspectModelAssets(assets);

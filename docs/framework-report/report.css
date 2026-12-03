@@ -94,13 +94,17 @@ nav a:hover { text-decoration: underline; }
 .practice-feature img { width: 100%; height: auto; }
 .practice-feature figcaption { padding: clamp(1.15rem, 4vw, 2.6rem); align-self: center; }
 .practice-feature h3 { margin: .45rem 0 .7rem; font-size: clamp(1.3rem, 2.5vw, 1.9rem); }
-.practice-feature figcaption > p:not(.eyebrow) { color: var(--muted); margin-bottom: .8rem; }
-.practice-feature .evidence { margin-top: .55rem; }
+.practice-feature figcaption > p { color: var(--muted); }
+.practice-feature .capture { margin-top: .75rem; font-size: .875rem; }
 
 .summary-section { background: var(--dark); color: #f4faf6; }
-.summary-section .eyebrow { color: var(--mint); }
 .summary-section .section-heading > p:last-child, .summary-section article p { color: #c0d4d6; }
 .summary-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(1.75rem, 4vw, 4rem); align-items: start; }
+.framework-outlook { margin-top: 1.6rem; padding-top: 1.35rem; border-top: 1px solid #345057; }
+.framework-outlook h3 { margin-bottom: .9rem; font-size: 1.35rem; }
+.framework-outlook h4 { color: var(--mint); font-size: 1.05rem; }
+.framework-outlook ul { margin: .5rem 0 0; padding-left: 1.25rem; color: #c0d4d6; }
+.framework-outlook li + li { margin-top: .5rem; }
 .checks article { display: grid; grid-template-columns: 6.2rem 1fr; gap: .35rem 1rem; align-items: start; padding: .9rem 0; border-top: 1px solid #345057; }
 .checks h3 { align-self: center; font-size: 1.12rem; }
 .checks p { grid-column: 2; }
@@ -110,7 +114,7 @@ nav a:hover { text-decoration: underline; }
 .pending { color: #ffe3b6; background: #53412c; }
 .chart { padding: 1.4rem; background: #142c33; border: 1px solid #3b575d; border-radius: .65rem; }
 .chart h3 { font-size: 1.2rem; }
-.chart figcaption p, .chart-note, .summary-note { font-size: .925rem; color: #c1d6d7; }
+.chart figcaption p, .chart-note { font-size: .925rem; color: #c1d6d7; }
 .chart figcaption p { margin-top: .45rem; }
 .legend { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin: .85rem 0 .65rem; font-size: .875rem; }
 .legend span::before { content: ""; display: inline-block; width: .68rem; height: .68rem; margin-right: .4rem; background: #7899b0; border-radius: .12rem; }
@@ -120,8 +124,6 @@ nav a:hover { text-decoration: underline; }
 .bar { width: var(--size); min-width: 2.25rem; padding: 0 .42rem; color: #11282f; border-radius: .18rem; text-align: right; font: 750 .85rem/1.45 var(--mono); }
 .bar.before { background: #7899b0; }
 .bar.after { background: #79dbb3; }
-.chart-note .source { display: block; margin-top: .35rem; color: var(--mint); }
-.summary-note { margin-top: 1.45rem; padding-top: .9rem; border-top: 1px solid #345057; }
 
 .filterbar { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; margin: .15rem 0 1.45rem; }
 .filters { display: flex; gap: .45rem; flex-wrap: wrap; }
@@ -140,12 +142,17 @@ nav a:hover { text-decoration: underline; }
 .case-meta { color: #0c6d54; display: flex; flex-wrap: wrap; gap: .2rem .75rem; align-items: center; font-size: .875rem; font-weight: 750; }
 .case-meta code { color: var(--muted); font-weight: 400; }
 .case h3 { font-size: 1.3rem; }
+.case.featured-case { grid-column: 1 / -1; }
+.case-feature-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+.case.featured-case .capture { padding-top: .3rem; }
+.case-template-notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.4rem; padding: 0 1.15rem 1.15rem; }
+.case-template-notes p { border-top: 1px solid var(--line); padding-top: .7rem; color: var(--muted); }
+.case q { quotes: "「" "」" "『" "』"; }
+@media (max-width: 720px) {
+  .case-feature-head, .case-template-notes { grid-template-columns: 1fr; }
+}
 .case-body > p:not(.case-meta) { color: var(--muted); }
-.case-body .capture { font-size: .875rem; padding-top: .55rem; }
-.evidence { margin-bottom: .2rem; font-size: .875rem; color: var(--muted); }
-.evidence summary { cursor: pointer; }
-.evidence code { display: block; margin-top: .25rem; }
-.case .source { margin-top: auto; }
+.case-body .capture { margin-top: auto; font-size: .875rem; padding-top: .55rem; }
 .gallery-note { margin-top: 1.3rem; color: var(--muted); font-size: .925rem; }
 footer { color: #d0e3df; background: var(--dark); padding: 1.8rem 0; }
 .footer-inner { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
@@ -191,7 +198,7 @@ dialog figcaption { text-align: center; padding-top: .5rem; font-size: .925rem; 
   .shell { width: 100%; }
   .topbar, .hero-actions, .filterbar, .skip, dialog { display: none !important; }
   .hero, .summary-section, footer, .next, .chart { color: #000; background: #fff; }
-  .hero :is(.eyebrow, .hero-intro, dt, dd span), .summary-section :is(.eyebrow, .section-heading > p:last-child, article p, .summary-note), .next :is(h3, p), .chart :is(p, .source), footer :is(strong, p) { color: #202020; }
+  .hero :is(.eyebrow, .hero-intro, dt, dd span), .summary-section :is(.section-heading > p:last-child, article p), .next :is(h3, p), .chart p, .framework-outlook :is(h4, ul), footer :is(strong, p) { color: #202020; }
   footer { display: none; }
   .section, .hero { padding-block: 1.25rem; }
   .case, .theory-grid article, .chart, .timeline li { break-inside: avoid; }

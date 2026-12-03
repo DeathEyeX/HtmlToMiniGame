@@ -4,7 +4,7 @@
 
 ## 1. 可用性结论
 
-本工程可作为同仓库开发微信小游戏的应用模板。新应用从自身 TypeScript 入口启动，复用平台、渲染、手势和资源能力。用 `npm.cmd run build:list` 查看当前目标，并按 [AI 业务开发工作流](AGENT_WORKFLOW.md#4-构建并验证) 验收当次产物。
+本工程可作为同仓库开发微信小游戏的应用模板。新应用从自身 TypeScript 入口启动，复用平台、渲染、手势和资源能力。用 `npm.cmd run build:list` 查看当前目标，并按 [AI 业务开发工作流](AGENT_WORKFLOW.md#5-微信构建与开发者验收) 验收当次产物。
 
 ## 2. 模块划分
 
@@ -15,41 +15,43 @@
 | `src/framework/` | `startGame` 统一驱动 Canvas、Three、Pixi、手势和场景生命周期。可选 GLB／Draco 模块负责下载、缓存、校验和解码。 |
 | `src/game/common/` | 多个应用实际共用的立方体、操作 HUD、位图图集、配装台、颜色匹配和模型场景。各模块按功能提供工厂或函数。 |
 | `src/game/templates/` | App 按需导入的可执行模型生成、渲染与效果模板。由既有样板目标提供组合验证。 |
-| `src/game/apps/` | 每个应用拥有独立 TypeScript 入口，定义首屏、页面装配和失败提示。集成首页的导航、工具栏及模型进度由 `showcase` 所有。 |
+| `apps/` | 每个应用共同维护自己的源码与专属素材。集成首页的导航、工具栏及模型进度由 `showcase` 所有。 |
 | `scripts/` | 维护构建目标，读取入口和包内素材，生成 `dist`。 |
 
 ### 2.2 当前目录
 
 ```text
-game.js                          微信运行入口
+scripts/wechat/project/          微信项目模板
 scripts/
   targets.json                   目标、入口和素材清单
   build.cjs                      目标类型检查、ES2019 构建和产物写入
 src/
   framework/
-    runtime/  rendering/  platform/  ui/  assets/
+    runtime/  rendering/webgl2/  platform/{wechat,browser}/  ui/  assets/  physics/
   game/
-    apps/
-      controls/  model-viewer/  pixi-ui/  webgl2/
-      showcase/  workbench/  color-match/
     common/
       controls/  three/  ui/  model-viewer/  workbench/  color-match/
     templates/
       three/
         model/  render/
-media/                           仓库中的素材源文件
-dist/                            生成的 bundle 和选定素材
+apps/
+  <app-id>/src/                  目标入口与业务
+  <app-id>/assets/               专属素材
+  webcard/                       Folio 迁移工程，保留 Vite 布局
+media/                           多个目标共享的素材
+.build/dev/<platform>/           当前开发产物
+.build/releases/<app>/<子目标>/  独立 Release 产物
 ```
 
 应用可按需导入 `common`、`templates` 和 `framework`。模板依赖框架提供的通用能力。应用间不跨目录导入，共用实现不反向引用 App。代码检查覆盖运行时加载和类型导入。配装台及颜色匹配在独立入口和 `showcase` 中共用业务实现。渲染样板台按需导入本地建模和材质模板。 [App 内部目录](AGENT_WORKFLOW.md#app-内部目录) · [本地模板](templates/README.md)
 
 ### 2.3 构建入口
 
-`scripts/targets.json` 对每个目标指定一个入口。本地执行 `npm.cmd run build:list` 查入口，使用 `npm.cmd run build:target -- <目标名>` 构建。每目标类型检查只验证其入口的依赖和项目声明，`npm.cmd run typecheck` 执行全仓检查。产物固定由 `game.js` 加载，微信工具切换目标时重新编译。[目标与命令](ARCHITECTURE_AND_USAGE.md#1-构建目标与命令)
+`scripts/targets.json` 对每个目标指定入口。本地执行 `npm.cmd run build:list` 查入口，使用 `npm.cmd run build:dev -- <目标名> --platform wechat` 刷新微信开发产物。使用 `build:release` 构建可并存的独立产物。每目标类型检查验证入口依赖及项目声明，`npm.cmd run typecheck` 执行全仓检查。 [目标与命令](ARCHITECTURE_AND_USAGE.md#1-构建目标与命令)
 
-`viteProject` 标记由 App 自己的 Vite 配置构建的网页。双平台 App 用 `webEntry` 指定网页入口，从 `entry` 指定的微信入口启动同一套业务。Vite 从 App 根加载配置和依赖，微信由框架目标清单分配主包与资源分包。 [webcard 目录与运行验证](development/webcard.md)
+`viteProject` 标记由 App 自己的 Vite 配置构建的网页。双平台 App 用 `webEntry` 指定网页入口，从 `entry` 指定的微信入口启动同一套业务。`wechatCompat` 选择迁入工程使用的额外微信注入。目标解析、资源清单和微信注入由独立模块提供，构建、网页联调与报告共用。 [目标配置](../scripts/target-config.cjs) · [微信注入](../scripts/wechat-build-options.cjs) · [webcard 目录与运行验证](development/webcard.md)
 
-`startGame` 装配标准 Three.js 与 Pixi 组合。已有渲染管线可复用 `createWechatGameScreen`、`createWebGL2Context` 和 `createGameLoop`，在框架提供的 Canvas 上驱动 App 自己的渲染阶段。Folio 通过这条路径保留 TSL 后处理与渲染器的时间节点。 [Folio 渲染接法](../src/game/apps/webcard/folio/Game/Rendering.ts)
+`startGame` 装配标准 Three.js 与 Pixi 组合。已有渲染管线可复用 `createWechatGameScreen`、`createWebGL2Context` 和 `createGameLoop`，在框架提供的 Canvas 上驱动 App 自己的渲染阶段。Folio 通过这条路径保留 TSL 后处理与渲染器的时间节点。 [Folio 渲染接法](../apps/webcard/folio/Game/Rendering.ts)
 
 只有目标入口可达的代码进入 bundle。模型查看和 Draco 在需要的构建中装配。延迟 `import()` 用于推迟初始化，在单文件 IIFE 中仍属于同一产物。可按需从具体功能导入公共模块，避免全量注册产生额外依赖。[esbuild Tree Shaking](https://esbuild.github.io/api/#tree-shaking)
 
@@ -59,14 +61,14 @@ dist/                            生成的 bundle 和选定素材
 
 ## 3. 场景切换与失败恢复
 
-1. 每个应用通过 `startGame` 创建上屏 Canvas。框架先探测原生 WebGL2 绘制，再让 Three 与 Pixi 依次使用同一个上下文。Three 核心和扩展来自官方 `three` 包，微信 Canvas 和触摸仍由 `three-platformize` 的 `WechatGamePlatform` 接入。
+1. 标准应用通过 `startGame` 创建上屏 Canvas。框架先探测原生 WebGL2 绘制，再让 Three 与 Pixi 依次使用同一个上下文。自带管线的应用可以复用相同的屏幕及上下文，提交自己的合成步骤。微信 Canvas 和触摸由 `three-platformize` 的 `WechatGamePlatform` 接入。
 2. HUD 工厂在 `navigator` 与 `performance` 兼容处理之后、Pixi 渲染器初始化之前加载。保留 `globalThis.Intl`、`globalThis.performance` 构建映射。需要注册 BitmapText 等 Pixi 扩展时，通过 HUD 加载回调引入。
 3. 手势在按下时由 HUD 决定是否接管。命中的控件处理拖动、释放和取消，3D 区域的手势交给场景的自定义触摸回调或 OrbitControls。`switchScene` 负责换场景并调用旧场景的释放函数，业务拥有自己的 HUD 及退出动作。
 4. 模型通过场景描述获取 URL、缓存键和版本。保留纯 JS Draco、内嵌图片、取消、失败重试、热缓存和旧场景资源清理。模型退出后，迟到回调只负责清理。
 
 ## 4. 构建和资源发布
 
-素材源文件放在 `media/`。目标通过 `assets` 声明单文件，通过 `packagedResources` 声明随主包发布的素材目录，通过 `runtimeResources` 声明运行时资源目录。构建验证素材和类型，更新 `dist/` 和由目标管理的分包声明，并移除上一目标的多余素材。更新失败时恢复受影响的文件。验收包体时，以开发者工具的实际包分析为准。
+共享素材放在 `media/`，由目标的 `assets` 声明。专属素材通过相对于 App 的 `packagedResources` 和 `runtimeResources` 声明。微信派生目录通过 `runtimeVariantFiles` 选文件。构建验证素材和类型后发布到选定目录，同目录使用发布锁，更新失败时恢复受影响的文件。验收包体时，以开发者工具的实际包分析为准。 [资源收集](../scripts/target-assets.cjs)
 
 运行时资源默认由微信分包提供。支持远程模式的 App 使用构建注入的地址选择远程来源。既有模型查看器通过专用 GLB 加载器下载并管理版本缓存。 [运行时资源](ARCHITECTURE_AND_USAGE.md#运行时资源) · [模型普通预览](PROJECT_STATUS_AND_AGENT_HANDOFF.md#74-关闭调试的普通扫码验收)
 
@@ -97,6 +99,6 @@ dist/                            生成的 bundle 和选定素材
 
 ### 6.3 开发目标选择建议
 
-下一步可增加交互式开发菜单。从 `scripts/targets.json` 读取目标，按业务和诊断分组显示可读名称，选择后调用同一个构建器，并显示实际入口及产物。自动化和正式发布通过 `build:target` 传入确认的目标名。应用内的多场景切换由该应用自己的导航提供。
+下一步可增加交互式开发菜单。从 `scripts/targets.json` 读取目标，按业务和诊断分组显示可读名称，选择后调用相应平台的开发构建，并显示实际入口及产物。自动化和正式发布通过 `build:release` 传入确认的目标名和平台。应用内的多场景切换由该应用自己的导航提供。
 
 命令 `build:list` 显示目标、固定的 WebGL2 渲染器和入口。目标配置中已有的 `renderer` 或 `webgl2` 字段可直接删除。 [入口与渲染配置](ARCHITECTURE_AND_USAGE.md#11-入口与渲染配置)

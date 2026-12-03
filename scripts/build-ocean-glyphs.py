@@ -8,8 +8,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "src/game/apps/ocean-shelter"
-MEDIA = ROOT / "media/ocean-shelter/packaged/ui"
+SOURCE = ROOT / "apps/ocean-shelter/src"
+MEDIA = ROOT / "apps/ocean-shelter/assets/packaged/ui"
 CELL = 40
 COLUMNS = 16
 

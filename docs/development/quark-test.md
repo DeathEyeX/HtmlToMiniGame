@@ -1,6 +1,6 @@
 # 粒子实验室
 
-2026-12-01 把试验目标 `quark-test` 改为框架内的粒子验收场景。原入口自行创建浏览器 Canvas、WebGLRenderer 和动画循环，依赖 DOM 布局。新入口由 `startGame` 装配，使用原生上屏 Canvas、框架 WebGL2、Pixi HUD 和现有输入分流。 [应用入口](../../src/game/apps/quark-test/main.ts)
+2026-12-01 把试验目标 `quark-test` 改为框架内的粒子验收场景。原入口自行创建浏览器 Canvas、WebGLRenderer 和动画循环，依赖 DOM 布局。新入口由 `startGame` 装配，使用原生上屏 Canvas、框架 WebGL2、Pixi HUD 和现有输入分流。 [应用入口](../../apps/quark-test/src/main.ts)
 
 ## 接入方式
 
@@ -34,4 +34,4 @@ HUD 显示当前粒子数、已分配的粒子批次和 Three.js 主场景绘制
 
 ## 微信交接
 
-本地联调用 `npm.cmd run dev:web -- quark-test`。微信隔离构建用 `npm.cmd run build:target -- quark-test --isolated`，导入 `.build/releases/quark-test/wechat/`。开发者工具和真机优先检查「火焰 → 拖尾 → 图集 → 软粒子 → 合批 → 火焰」，再核对「晶片」「子发射」的重播和退后台恢复。微信开发者工具、微信预览和真机本次待开发者验收。
+本地联调用 `npm.cmd run dev:web -- quark-test`。微信隔离构建用 `npm.cmd run build:release -- quark-test --platform wechat`，导入 `.build/releases/quark-test/wechat/`。开发者工具和真机优先检查「火焰 → 拖尾 → 图集 → 软粒子 → 合批 → 火焰」，再核对「晶片」「子发射」的重播和退后台恢复。微信开发者工具、微信预览和真机本次待开发者验收。

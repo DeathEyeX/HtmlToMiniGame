@@ -16,7 +16,7 @@ test('web previews serve only the selected app and assets from an isolated in-me
       path.relative(outputRoot, file.path).split(path.sep).join('/'), file
     ]));
     const { entryPoint, inputs } = result.metafile.outputs[`.build/web/${name}/game.js`];
-    assert.equal(entryPoint, `src/game/apps/${name}/main.ts`);
+    assert.equal(entryPoint, `apps/${name}/src/main.ts`);
     assert(!Object.keys(inputs).some(file => file.startsWith('src/framework/platform/browser/')));
     assert.match(files.get('index.html').text, /src="\.\/platform\.js"[^]*src="\.\/game\.js"/u);
     assert.match(files.get('index.html').text, /EventSource/u);

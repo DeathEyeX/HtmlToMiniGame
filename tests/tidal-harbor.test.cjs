@@ -6,7 +6,7 @@ const { buildSync } = require('esbuild');
 const { outputFiles: [bundle] } = buildSync({
   stdin: {
     contents: "export { createHarborCamera } from './three/camera'; export { deckRoute, landings, stops } from './content';",
-    resolveDir: 'src/game/apps/tidal-harbor'
+    resolveDir: 'apps/tidal-harbor/src'
   },
   bundle: true,
   format: 'cjs',

@@ -5,7 +5,7 @@ const { buildSync } = require('esbuild');
 const { entryBuildOptions } = require('../scripts/build.cjs');
 
 const { outputFiles: [bundle] } = buildSync({
-  entryPoints: ['src/framework/rendering/createWebGL2Renderer.ts'],
+  entryPoints: ['src/framework/rendering/webgl2/createWebGL2Renderer.ts'],
   bundle: true,
   format: 'cjs',
   external: ['three'],

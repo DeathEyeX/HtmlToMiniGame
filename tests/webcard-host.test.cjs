@@ -13,7 +13,7 @@ test('Folio modals settle and switch without a CSS transition in the canvas host
         export { setFolioEnvironment } from './host/Environment';
         export { parseHTML } from 'linkedom/worker';
       `,
-      resolveDir: path.resolve('src/game/apps/webcard/folio')
+      resolveDir: path.resolve('apps/webcard/folio')
     },
     bundle: true, format: 'iife', globalName: 'folioModals', write: false,
     plugins: [{
@@ -56,7 +56,7 @@ test('Folio exhibit navigation works with the case images omitted', () => {
         export { ProjectsArea } from './Game/World/Areas/ProjectsArea';
         export { LabArea } from './Game/World/Areas/LabArea';
       `,
-      resolveDir: path.resolve('src/game/apps/webcard/folio')
+      resolveDir: path.resolve('apps/webcard/folio')
     },
     define: { 'import.meta.env': '{}' },
     bundle: true, format: 'iife', globalName: 'folioExhibits', write: false
@@ -161,8 +161,8 @@ test('webcard uses its own document and storage on a host with read-only browser
   const { outputFiles: [bundle] } = buildSync({
     stdin: {
       contents: `
-        export { createWechatFolioHost } from './src/game/apps/webcard/folio/host/Wechat';
-        export { folioDocument, folioWindow, folioStorage, createFolioImage } from './src/game/apps/webcard/folio/host/Environment';
+        export { createWechatFolioHost } from './apps/webcard/folio/host/Wechat';
+        export { folioDocument, folioWindow, folioStorage, createFolioImage } from './apps/webcard/folio/host/Environment';
       `,
       resolveDir: process.cwd()
     },
@@ -217,7 +217,7 @@ test('webcard uses its own document and storage on a host with read-only browser
 
 test('WeChat texture uploads use a valid source overload or flip and premultiply raw bytes', () => {
   const { outputFiles: [bundle] } = buildSync({
-    entryPoints: ['src/framework/rendering/installWechatTextureUpload.ts'],
+    entryPoints: ['src/framework/rendering/webgl2/installWechatTextureUpload.ts'],
     bundle: true, format: 'iife', globalName: 'textureUpload', write: false
   });
   const { installWechatTextureUpload } = vm.runInNewContext(`${bundle.text}\ntextureUpload`, { console: { log() {} } });
@@ -259,14 +259,14 @@ test('Three texture source checks recognize registered native images and canvase
   const { outputFiles: [bundle] } = buildSync({
     stdin: {
       contents: `
-        export { createWechatTextureImage, createWechatTextureCanvas } from './src/framework/rendering/miniGameTextureSources';
+        export { createWechatTextureImage, createWechatTextureCanvas } from './src/framework/rendering/webgl2/miniGameTextureSources';
         export function classify(source) {
           return source instanceof HTMLImageElement ? 'image' : source instanceof HTMLCanvasElement ? 'canvas' : 'data';
         }
       `,
       resolveDir: process.cwd()
     },
-    inject: [path.resolve('src/framework/rendering/miniGameTextureSources.ts')],
+    inject: [path.resolve('src/framework/rendering/webgl2/miniGameTextureSources.ts')],
     bundle: true, format: 'iife', globalName: 'textureSources', write: false
   });
   const source = { width: 1, height: 1 };
@@ -282,7 +282,7 @@ test('Three texture source checks recognize registered native images and canvase
 
 function loadFolioServer(serverUrl, globals = {}) {
   const { outputFiles: [bundle] } = buildSync({
-    entryPoints: ['src/game/apps/webcard/folio/Game/Server.ts'],
+    entryPoints: ['apps/webcard/folio/Game/Server.ts'],
     bundle: true,
     format: 'iife',
     define: { 'import.meta.env.VITE_SERVER_URL': JSON.stringify(serverUrl) },

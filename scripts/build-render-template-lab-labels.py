@@ -9,7 +9,7 @@ def draw_label(image, text, center, size):
 
 
 def main():
-    output = Path(__file__).resolve().parents[1] / "media/render-template-lab/packaged/art"
+    output = Path(__file__).resolve().parents[1] / "apps/render-template-lab/assets/packaged/art"
     output.mkdir(parents=True, exist_ok=True)
 
     hud = Image.new("RGBA", (336, 176))

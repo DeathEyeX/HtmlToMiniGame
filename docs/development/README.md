@@ -26,15 +26,16 @@
 | `folio-2025`、Bruno Simon、Rapier 选型、场景生成、按需复用 | [开发经验目录](reuse.md) · [物理选型](framework-lab.md#物理引擎选型) |
 | `webcard`、Folio 2025 原工程、Vite、微信适配、WASM 首帧、移动控制 | [原工程迁移与故障记录](webcard.md) · [微信迁移复用要点](reuse.md#将成熟-web-游戏接入微信小游戏) |
 | `startGame`、`touchcancel`、OrbitControls、阴影、渲染钩子、触摸回调缺少 `type` | [共享场景运行时](framework.md#共享场景运行时) · [触摸事件类型兼容](framework.md#触摸事件类型兼容) |
+| 根 `apps/`、专属素材、微信构建模块、全目标目录迁移 | [应用目录与构建职责](framework.md#应用目录与构建职责) |
 | Three.js r187、`three-platformize`、WebGL2、`WeakRef`、外部 GLB 缓冲区 | [Three.js r187 升级](framework.md#threejs-r187-升级) |
 | `packagedResources`、`runtimeResources`、`--runtime-url`、GLB 外部贴图 | [主包与运行时资源](framework.md#主包与运行时资源) |
 | `dev:web`、浏览器联调、网页和微信构建隔离 | [单 App 网页联调](framework.md#单-app-网页联调) |
 | `migrate:html`、`test:browser`、HUD 命中区、`build:report` | [本地迁移与验收工具](framework.md#本地迁移与验收工具) |
-| `build:web`、`--isolated`、静态站点子目录 | [独立发布产物](framework.md#独立发布产物) |
+| `build:dev`、`build:release`、平台目录、旧命令迁移、静态站点子目录 | [开发构建与 Release 分流](framework.md#开发构建与-release-分流) · [旧微信构建命令迁移](framework.md#旧微信构建命令迁移) · [独立发布产物](framework.md#独立发布产物) |
 | `AGENTS.md`、代码注释、App 目录、多 Agent、构建产物覆盖、历史基线 | [Agent 工作流审核](framework.md#agent-工作流审核) |
 | `pixijs` 技能、`SKILL.md`、Pixi HUD 开发前检查 | [PixiJS 官方技能](framework.md#pixijs-官方技能) |
 | `threejs-wechat-scenes`、`SKILL.md`、Three.js 开发前检查、截图对照 | [Three.js 微信场景技能](framework.md#threejs-微信场景技能) |
-| 预览 `ENOENT`、`dist/media/pixi-ui-probe.png`、旧图集 | [微信预览读取旧素材](wechat-preview-enoent.md) |
+| 预览 `ENOENT`、`dist/media/pixi-ui-probe.png`、旧图集、模拟器获取已忽略的 App 源文件 | [微信预览读取旧素材](wechat-preview-enoent.md) · [App 源文件忽略提示](wechat-preview-enoent.md#模拟器尝试读取已忽略的-app-源文件) |
 | 既有模型查看器、Draco、Pixi 初始化、触摸故障和验收基线 | [QA 记录](../QA.md) · [模型与首版交接](../PROJECT_STATUS_AND_AGENT_HANDOFF.md) |
 
 也可直接搜索 App ID、文件名或原始错误片段。

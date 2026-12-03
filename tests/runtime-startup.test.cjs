@@ -8,7 +8,7 @@ const { outputFiles: [bundle] } = buildSync({
   bundle: true,
   format: 'cjs',
   target: 'es2019',
-  external: ['three', '../platform/WechatPlatform', '../rendering/createWebGL2Renderer', '../ui/loadHud'],
+  external: ['three', '../platform/wechat/WechatPlatform', '../rendering/webgl2/createWebGL2Renderer', '../ui/loadHud'],
   write: false
 });
 
@@ -47,8 +47,8 @@ test('the shared runtime resumes and switches scenes within a single frame loop'
       Color: class {},
       Scene: class {}
     },
-    '../platform/WechatPlatform': { WechatPlatform: class {} },
-    '../rendering/createWebGL2Renderer': {
+    '../platform/wechat/WechatPlatform': { WechatPlatform: class {} },
+    '../rendering/webgl2/createWebGL2Renderer': {
       createWebGL2Renderer(actualCanvas) {
         assert.equal(actualCanvas, canvas);
         return { renderer, context: gl };

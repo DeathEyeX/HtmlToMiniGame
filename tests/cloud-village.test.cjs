@@ -9,10 +9,10 @@ function load(entry) {
   return module.exports;
 }
 
-const evaluate = load('src/game/apps/cloud-village/game/evaluate.ts');
-const { stages, stageOf, stageHeight, DECK_WIDTH } = load('src/game/apps/cloud-village/content.ts');
-const { createSession } = load('src/game/apps/cloud-village/game/session.ts');
-const config = load('src/game/apps/cloud-village/game/config.ts');
+const evaluate = load('apps/cloud-village/src/game/evaluate.ts');
+const { stages, stageOf, stageHeight, DECK_WIDTH } = load('apps/cloud-village/src/content.ts');
+const { createSession } = load('apps/cloud-village/src/game/session.ts');
+const config = load('apps/cloud-village/src/game/config.ts');
 
 test('house progression follows the six stages from the reference sheet', () => {
   assert.equal(stages.length, 6);
@@ -201,7 +201,7 @@ test('persistent one-sided offsets collapse into the result screen', () => {
 });
 
 test('records survive a reload and corrupt storage falls back to defaults', () => {
-  const save = load('src/game/apps/cloud-village/game/save.ts');
+  const save = load('apps/cloud-village/src/game/save.ts');
   const memory = new Map();
   globalThis.localStorage = {
     getItem: key => (memory.has(key) ? memory.get(key) : null),

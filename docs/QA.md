@@ -8,16 +8,16 @@
 
 | 要验证的内容 | 使用的构建 | 通过条件 |
 | --- | --- | --- |
-| 启动、画布、共享 WebGL 及基础 HUD 隔离排错 | `npm.cmd run build:target -- controls` | 停止资源服务器后仍能启动，看到旋转立方体和 HUD。 |
-| 3D 模型与 UI 联合验收 | `npm.cmd run build:target -- model-viewer` | Littlest Tokyo、Toon 材质和动画可见，Pixi 面板可点按、释放、调整和拖动，模型视角仍可操作。 |
-| 配装台图集与交互 | `npm.cmd run build:target -- showcase` | 首入显示 `01`–`03` 三块配色，选色和确认正常，返回重进复用图集。图集出错时矢量色块仍可用。 |
-| 颜色匹配业务场景 | `npm.cmd run build:target -- showcase` | 紫色入口可进入。播放后选对加分并换色，拖出取消。切后台暂停，计时归零可重开。 |
-| 业务首页与模型往返 | `npm.cmd run build:target -- showcase-model` | 首页可进配装台或模型，加载中可返回，失败可重试，回首页后色调和交互正确。 |
-| WebGL2 专项 | `npm.cmd run build:target -- webgl2`，随后 `npm.cmd run build:target -- webgl2-model` | 原生绘制、Three、Pixi 各阶段通过，再验证模型、贴图、Toon、遮罩及生命周期。 |
-| Pixi UI 专项 | `npm.cmd run build:target -- pixi-ui` | 四色 Sprite、六位 BitmapText 和立方体同屏。释放加号更新计数，拖出后释放保持原值。 |
+| 启动、画布、共享 WebGL 及基础 HUD 隔离排错 | `npm.cmd run build:dev -- controls --platform wechat` | 停止资源服务器后仍能启动，看到旋转立方体和 HUD。 |
+| 3D 模型与 UI 联合验收 | `npm.cmd run build:dev -- model-viewer --platform wechat` | Littlest Tokyo、Toon 材质和动画可见，Pixi 面板可点按、释放、调整和拖动，模型视角仍可操作。 |
+| 配装台图集与交互 | `npm.cmd run build:dev -- showcase --platform wechat` | 首入显示 `01`–`03` 三块配色，选色和确认正常，返回重进复用图集。图集出错时矢量色块仍可用。 |
+| 颜色匹配业务场景 | `npm.cmd run build:dev -- showcase --platform wechat` | 紫色入口可进入。播放后选对加分并换色，拖出取消。切后台暂停，计时归零可重开。 |
+| 业务首页与模型往返 | `npm.cmd run build:dev -- showcase-model --platform wechat` | 首页可进配装台或模型，加载中可返回，失败可重试，回首页后色调和交互正确。 |
+| WebGL2 专项 | `npm.cmd run build:dev -- webgl2 --platform wechat`，随后 `npm.cmd run build:dev -- webgl2-model --platform wechat` | 原生绘制、Three、Pixi 各阶段通过，再验证模型、贴图、Toon、遮罩及生命周期。 |
+| Pixi UI 专项 | `npm.cmd run build:dev -- pixi-ui --platform wechat` | 四色 Sprite、六位 BitmapText 和立方体同屏。释放加号更新计数，拖出后释放保持原值。 |
 | 发版环境 | 同一模型构建，配置已登记的 HTTPS 下载地址和新缓存版本 | 手机关闭开发者调试后可普通扫码冷下载，二次进入命中缓存，模型动画和 UI 均正常。 |
 
-每个构建目标选择自己的 TypeScript 入口，再生成同路径 bundle。切换后在微信开发者工具点「编译」，从启动日志核对当前目标。手机测试用新预览码，记录目标名或 bundle SHA-256。此前 Agent 自动生成普通预览码的请求被审批拦截，开发者选择本地验证，后续设备结果由开发者自行操作并反馈。
+每个构建目标选择自己的 TypeScript 入口，并刷新 `.build/dev/wechat/` 内的 bundle。微信开发者工具导入该目录，切换目标后点「编译」，从启动日志核对当前目标。手机测试用新预览码，记录目标名或 bundle SHA-256。此前 Agent 自动生成普通预览码的请求被审批拦截，开发者选择本地验证，后续设备结果由开发者自行操作并反馈。
 
 ## 2. 画布、GLB 与 Draco
 

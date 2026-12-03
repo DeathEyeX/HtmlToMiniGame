@@ -1,5 +1,5 @@
 import { Container, Graphics, type BitmapText } from 'pixi.js';
-import type { HudGesture } from '../../../framework/platform/WechatPlatform';
+import type { HudGesture } from '../../../framework/platform/wechat/WechatPlatform';
 import { loadPackagedUIAtlas } from '../ui/packagedUIAtlas';
 import type { createColorMatchScene } from './ColorMatch';
 import { matchColors, roundSeconds } from './round';

@@ -84,10 +84,9 @@ test('HTML migration registers a real dual-platform target and rejects an existi
   const prototype = path.join(dir, 'prototype');
   const project = path.join(dir, 'project');
   fs.mkdirSync(path.join(prototype, 'data', 'models'), { recursive: true });
-  fs.mkdirSync(path.join(project, 'media'), { recursive: true });
-  fs.mkdirSync(path.join(project, 'src', 'game', 'apps'), { recursive: true });
+  fs.mkdirSync(path.join(project, 'apps'), { recursive: true });
   fs.mkdirSync(path.join(project, 'src', 'game', 'common', 'ui'), { recursive: true });
-  for (const source of ['scripts', 'src/framework', 'src/game/common/ui/reportStartupError.ts', 'tsconfig.json', 'game.json']) {
+  for (const source of ['scripts', 'src/framework', 'src/game/common/ui/reportStartupError.ts', 'tsconfig.json']) {
     fs.cpSync(source, path.join(project, source), { recursive: true });
   }
   const html = path.join(prototype, 'index.html');
@@ -110,13 +109,15 @@ export function createScene() {
   assert.equal(fs.readFileSync(targets, 'utf8'), original);
   const result = JSON.parse(execFileSync(process.execPath, [...args, '--apply'], options));
   assert.equal(result.renderer, 'webgl2');
-  assert.equal(result.target.entry, 'src/game/apps/migration-test/main.ts');
+  assert.equal(result.target.entry, 'apps/migration-test/src/main.ts');
   const registered = JSON.parse(fs.readFileSync(targets, 'utf8'))['migration-test'];
-  assert.deepEqual(registered, { entry: result.target.entry, runtimeResources: 'migration-test/runtime' });
-  const app = path.join(project, 'src', 'game', 'apps', 'migration-test');
-  assert.match(fs.readFileSync(path.join(app, 'three', 'camera.ts'), 'utf8'), /from ['"]three['"]/u);
-  assert.equal(fs.readFileSync(path.join(project, 'media', 'migration-test', 'runtime', 'models', 'data.bin'), 'utf8'), 'sample');
-  const build = execFileSync(process.execPath, ['scripts/build.cjs', 'migration-test'], options);
+  assert.deepEqual(registered, { entry: result.target.entry, runtimeResources: './assets/runtime' });
+  const app = path.join(project, 'apps', 'migration-test');
+  assert.match(fs.readFileSync(path.join(app, 'src', 'three', 'camera.ts'), 'utf8'), /from ['"]three['"]/u);
+  assert.equal(fs.readFileSync(path.join(app, 'assets', 'runtime', 'models', 'data.bin'), 'utf8'), 'sample');
+  const build = execFileSync(process.execPath, [
+    'scripts/build-platform.cjs', 'dev', 'migration-test', '--platform', 'wechat'
+  ], options);
   assert.match(build, /dist\/resources\/migration-test\/models\/data.bin/u);
   const web = require(path.join(project, 'scripts', 'dev-web.cjs')).webBuildOptions('migration-test');
   assert.equal(web.entryPoints[0].in, result.target.entry);
@@ -127,8 +128,7 @@ export function createScene() {
   const failed = spawnSync(process.execPath, [...args, '--apply'], options);
   assert.equal(failed.status, 1);
   assert.match(failed.stderr, /SceneSetup/u);
-  assert.equal(fs.existsSync(path.join(project, 'src', 'game', 'apps', 'bad-migration-test')), false);
-  assert.equal(fs.existsSync(path.join(project, 'media', 'bad-migration-test')), false);
+  assert.equal(fs.existsSync(path.join(project, 'apps', 'bad-migration-test')), false);
   assert.equal(Object.hasOwn(JSON.parse(fs.readFileSync(targets, 'utf8')), 'bad-migration-test'), false);
 
   fs.writeFileSync(path.join(prototype, 'scene.ts'), `import { camera } from './camera';
@@ -137,7 +137,7 @@ export function createScene() { return { camera, update() {} }; }`);
   const unbundleable = spawnSync(process.execPath, [...args, '--apply'], options);
   assert.equal(unbundleable.status, 1);
   assert.match(unbundleable.stderr, /Top-level await/u);
-  assert.equal(fs.existsSync(path.join(project, 'src', 'game', 'apps', 'bad-migration-test')), false);
+  assert.equal(fs.existsSync(path.join(project, 'apps', 'bad-migration-test')), false);
   assert.equal(Object.hasOwn(JSON.parse(fs.readFileSync(targets, 'utf8')), 'bad-migration-test'), false);
 
   fs.writeFileSync(html, '<button>HUD</button><script type="module">document.querySelector("button");</script>');
@@ -149,13 +149,16 @@ export function createScene() { return { camera, update() {} }; }`);
   assert.equal(draft.canApply, false);
   assert.equal(draft.scaffold, true);
   assert.equal(draft.summary.hud.error, 1);
-  assert.equal(draft.target.entry, 'src/game/apps/draft-test/main.ts');
-  const draftApp = path.join(project, 'src', 'game', 'apps', 'draft-test');
-  assert.match(fs.readFileSync(path.join(draftApp, 'three', 'scene.ts'), 'utf8'), /update\(delta: number\)/u);
-  assert.match(fs.readFileSync(path.join(draftApp, 'hud', 'prototypeHud.ts'), 'utf8'), /beginGesture/u);
-  assert.equal(fs.existsSync(path.join(draftApp, 'three', '__html_scene_1.js')), false);
-  assert.equal(fs.readFileSync(path.join(project, 'media', 'draft-test', 'runtime', 'models', 'data.bin'), 'utf8'), 'sample');
-  assert.match(execFileSync(process.execPath, ['scripts/build.cjs', 'draft-test'], options), /dist\/game\.bundle\.js/u);
+  assert.equal(draft.target.entry, 'apps/draft-test/src/main.ts');
+  const draftApp = path.join(project, 'apps', 'draft-test');
+  assert.match(fs.readFileSync(path.join(draftApp, 'src', 'three', 'scene.ts'), 'utf8'), /update\(delta: number\)/u);
+  assert.match(fs.readFileSync(path.join(draftApp, 'src', 'hud', 'prototypeHud.ts'), 'utf8'), /beginGesture/u);
+  assert.equal(fs.existsSync(path.join(draftApp, 'src', 'three', '__html_scene_1.js')), false);
+  assert.equal(fs.readFileSync(path.join(draftApp, 'assets', 'runtime', 'models', 'data.bin'), 'utf8'), 'sample');
+  const draftBuild = execFileSync(process.execPath, [
+    'scripts/build-platform.cjs', 'dev', 'draft-test', '--platform', 'wechat'
+  ], options);
+  assert.match(draftBuild, /dist\/game\.bundle\.js/u);
   assert.equal(spawnSync(process.execPath, [...args, '--scaffold'], options).status, 1);
   assert.equal(spawnSync(process.execPath, [...args, '--scaffold', '--apply'], options).status, 1);
   fs.writeFileSync(config, JSON.stringify({ id: '../outside', runtimeResources: 'missing' }));

@@ -93,6 +93,6 @@ ellipse((122, 79, 137, 93), "#fffdf5")
 shape((58, 117), [(69, 121, 82, 121, 92, 117), (87, 133, 70, 135, 58, 117)], "#763342", 0)
 shape((66, 126), [(73, 123, 81, 125, 84, 128), (78, 133, 71, 131, 66, 126)], "#f18a89", 0)
 
-output = Path(__file__).resolve().parents[1] / "media/nohara-house/packaged/characters/shinnosuke.png"
+output = Path(__file__).resolve().parents[1] / "apps/nohara-house/assets/packaged/characters/shinnosuke.png"
 output.parent.mkdir(parents=True, exist_ok=True)
 image.resize((SIZE, SIZE), Image.Resampling.LANCZOS).save(output, optimize=True)

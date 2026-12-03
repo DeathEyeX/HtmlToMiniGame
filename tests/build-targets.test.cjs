@@ -6,19 +6,19 @@ const ts = require('typescript');
 const { execFileSync } = require('node:child_process');
 const { compileTarget, readAssets, targetConfig } = require('../scripts/build.cjs');
 const targets = require('../scripts/targets.json');
-const webgl2Renderer = 'src/framework/rendering/createWebGL2Renderer.ts';
+const webgl2Renderer = 'src/framework/rendering/webgl2/createWebGL2Renderer.ts';
 
 test('application, common and framework imports follow the ownership boundaries', () => {
   const webOutputs = Object.values(targets).filter(target => target.viteProject)
     .flatMap(({ viteProject }) => ['node_modules', 'dist', 'resources', 'static']
-      .map(directory => path.posix.join(path.posix.relative('src', viteProject), directory)));
-  for (const file of fs.globSync(['**/*.ts', '**/*.js'], { cwd: 'src', exclude: webOutputs })) {
-    const source = path.posix.join('src', file.replaceAll('\\', '/'));
-    const owner = source.match(/^src\/game\/apps\/([^/]+)\//)?.[1];
+      .map(directory => path.posix.join(viteProject, directory)));
+  for (const file of fs.globSync(['src/**/*.{ts,js}', 'apps/**/*.{ts,js}'], { exclude: webOutputs })) {
+    const source = file.replaceAll('\\', '/');
+    const owner = source.match(/^apps\/([^/]+)\//)?.[1];
     const { importedFiles } = ts.preProcessFile(fs.readFileSync(source, 'utf8'), true, true);
     for (const { fileName } of importedFiles.filter((entry) => entry.fileName.startsWith('.'))) {
       const dependency = path.posix.join(path.posix.dirname(source), fileName);
-      const dependencyOwner = dependency.match(/^src\/game\/apps\/([^/]+)\//)?.[1];
+      const dependencyOwner = dependency.match(/^apps\/([^/]+)\//)?.[1];
       assert(!dependencyOwner || owner === dependencyOwner, `${source} imports application code from ${dependency}`);
       if (source.startsWith('src/framework/')) {
         assert(!dependency.startsWith('src/game/'), `${source} imports business code from ${dependency}`);
@@ -38,16 +38,16 @@ test('each target bundles one application and only its selected modules and pack
     const { metafile } = compileTarget(name);
     const { entryPoint, inputs } = metafile.outputs['dist/game.bundle.js'];
     assert.equal(entryPoint, entry, name);
-    const app = entry.match(/^src\/game\/apps\/[^/]+\//)?.[0];
+    const app = entry.match(/^apps\/[^/]+\//)?.[0];
     assert(app, `${name} must point to an application entry`);
-    for (const file of Object.keys(inputs).filter((file) => file.startsWith('src/game/apps/'))) {
+    for (const file of Object.keys(inputs).filter((file) => file.startsWith('apps/'))) {
       assert(file.startsWith(app), `${name} unexpectedly includes ${file}`);
     }
     const packaged = readAssets(name).map(({ file }) => file);
     assert.deepEqual(packaged.slice(0, assets.length), assets, name);
     const ocean = name === 'ocean-shelter';
-    assert.equal(Object.hasOwn(inputs, 'src/game/apps/ocean-shelter/three/OceanShelter.ts'), ocean, name);
-    assert.equal(Object.hasOwn(inputs, 'src/game/apps/ocean-shelter/hud/OceanShelterHud.ts'), ocean, name);
+    assert.equal(Object.hasOwn(inputs, 'apps/ocean-shelter/src/three/OceanShelter.ts'), ocean, name);
+    assert.equal(Object.hasOwn(inputs, 'apps/ocean-shelter/src/hud/OceanShelterHud.ts'), ocean, name);
     assert.equal(packaged.includes('ocean-shelter/models/galley/range.glb'), ocean, name);
     assert.equal(packaged.includes('ocean-shelter/models/galley/range-0.png'), ocean, name);
     assert.equal(packaged.includes('packaged/ocean-shelter/ui/ui-glyphs.png'), ocean, name);
@@ -63,7 +63,10 @@ test('each target bundles one application and only its selected modules and pack
     const templateInputs = Object.keys(inputs).filter(file => file.startsWith('src/game/templates/'));
     if (name === 'render-template-lab') {
       const localTemplates = [
+        'model/getAnchoredMeshParts.ts',
         'model/createRibbonGeometry.ts',
+        'model/sampleTerrainPlacements.ts',
+        'render/createDayLighting.ts',
         'render/createRadialGlow.ts',
         'render/createShorelineWaterMaterial.ts',
         'render/createTerrainSurfaceMaterial.ts',
@@ -77,7 +80,7 @@ test('each target bundles one application and only its selected modules and pack
     assert.deepEqual(packaged, assets, name);
     const has = (file) => Object.hasOwn(inputs, file);
     assert.equal(has('src/framework/assets/model/draco/draco_decoder.js'), modelTargets.has(name), name);
-    assert.equal(has('src/game/apps/showcase/hud/ModelHud.ts'), name === 'showcase-model', name);
+    assert.equal(has('apps/showcase/src/hud/ModelHud.ts'), name === 'showcase-model', name);
     assert.equal(has('src/game/common/ui/packagedUIAtlas.ts'), atlasTargets.has(name), name);
     assert.equal(has('src/game/common/workbench/Workbench.ts'), name === 'workbench' || name.startsWith('showcase'), name);
     assert.equal(has('src/game/common/color-match/ColorMatch.ts'), name === 'color-match' || name.startsWith('showcase'), name);
@@ -87,14 +90,14 @@ test('each target bundles one application and only its selected modules and pack
 
 test('webcard uses separate platform entries and a shared Three instance within the native bundle', () => {
   const { entry, webEntry, viteProject } = targetConfig('webcard');
-  assert.equal(viteProject, 'src/game/apps/webcard');
+  assert.equal(viteProject, 'apps/webcard');
   assert.equal(entry, `${viteProject}/main.ts`);
   assert.equal(webEntry, `${viteProject}/sources/index.html`);
   for (const file of [entry, webEntry, `${viteProject}/folio/Game/Game.ts`, `${viteProject}/static/vehicle/default.glb`]) {
     assert(fs.statSync(file).isFile(), file);
   }
-  assert.match(execFileSync(process.execPath, ['scripts/build.cjs', '--list'], { encoding: 'utf8' }),
-    /webcard\s+webgl2 \/ web \(Vite\) · src\/game\/apps\/webcard\/main.ts/u);
+  assert.match(execFileSync(process.execPath, ['scripts/build-platform.cjs', 'list'], { encoding: 'utf8' }),
+    /webcard\s+webgl2 \/ web \(Vite\) · apps\/webcard\/main.ts/u);
   const { metafile } = compileTarget('webcard');
   const inputs = Object.keys(metafile.inputs);
   assert(inputs.some(file => file.startsWith('node_modules/three/')));

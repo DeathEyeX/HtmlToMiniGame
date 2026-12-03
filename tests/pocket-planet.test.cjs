@@ -4,7 +4,7 @@ const { buildSync } = require('esbuild');
 const { Group, Scene, Vector3 } = require('three');
 
 const { outputFiles: [bundle] } = buildSync({
-  entryPoints: ['src/game/apps/pocket-planet/three/scene.ts'],
+  entryPoints: ['apps/pocket-planet/src/three/scene.ts'],
   write: false, bundle: true, platform: 'node', format: 'cjs', external: ['three']
 });
 const moduleResult = { exports: {} };

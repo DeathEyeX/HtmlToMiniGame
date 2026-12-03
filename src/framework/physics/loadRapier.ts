@@ -1,7 +1,7 @@
 import * as Rapier from '@dimforge/rapier3d';
 import * as wasmGlue from '@dimforge/rapier3d/rapier_wasm3d_bg.js';
 import { mountResourceSubpackage } from '../assets/createResourceLoader';
-import { installPerformanceClock } from '../platform/installPerformanceClock';
+import { installPerformanceClock } from '../platform/wechat/installPerformanceClock';
 
 declare const GAME_WEB_BUILD: boolean;
 const wasmPath = 'dist/resources/physics/rapier3d.wasm';

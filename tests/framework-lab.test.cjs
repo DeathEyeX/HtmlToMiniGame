@@ -14,7 +14,7 @@ const { outputFiles: [bundle] } = buildSync({
       'export * from "./src/framework/physics/loadRapier";',
       'export * from "./src/framework/rendering/staticMeshes";',
       'export * from "./src/framework/runtime/createGameLoop";',
-      'export * from "./src/game/apps/framework-lab/three/dominoLab";'
+      'export * from "./apps/framework-lab/src/three/dominoLab";'
     ].join('\n'),
     resolveDir: process.cwd()
   },

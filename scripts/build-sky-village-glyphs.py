@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 root = Path(__file__).resolve().parent.parent
-app = root / 'src/game/apps/sky-village'
+app = root / 'apps/sky-village/src'
 
 # 图集覆盖 HUD 文案与文明/模板名称里出现的全部汉字和标点，外加可打印 ASCII。
 # 只扫描确实携带界面文案的文件，避免把注释里的汉字也打进图集。
@@ -46,7 +46,7 @@ for index, glyph in enumerate(glyphs):
             glyph, font=font, fill='white'
         )
 
-out = root / 'media/sky-village/packaged/ui'
+out = root / 'apps/sky-village/assets/packaged/ui'
 out.mkdir(parents=True, exist_ok=True)
 atlas.save(out / 'glyphs.png', optimize=True)
 

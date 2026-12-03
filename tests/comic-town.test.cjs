@@ -4,7 +4,7 @@ const { buildSync } = require('esbuild');
 const { Scene, Vector3 } = require('three');
 
 const { outputFiles: [bundle] } = buildSync({
-  entryPoints: ['src/game/apps/comic-town/three/scene.ts'],
+  entryPoints: ['apps/comic-town/src/three/scene.ts'],
   write: false, bundle: true, platform: 'node', format: 'cjs', external: ['three']
 });
 const sceneModule = { exports: {} };

@@ -1,5 +1,33 @@
 # 共享框架开发记录
 
+## 开发构建与 Release 分流
+
+开发者验证 webcard 的独立微信包没有仓库根项目的源码获取提示。构建统一在 `.build/` 内写盘。开发产物按平台刷新 `.build/dev/web/` 和 `.build/dev/wechat/`，Release 以构建目标和发布子目标为目录，Web、微信本地分包和微信远程模式可并存。Web Vite 与 esbuild 共用同一个 Web 输出约定。 [复验记录](wechat-preview-enoent.md#模拟器尝试读取已忽略的-app-源文件) · [构建命令](../LOCAL_TOOLS.md#独立发布产物)
+
+微信项目从 `scripts/wechat/project/` 生成，资源报告复用同一份产物清单。发布器按输出目录加锁并复用逐文件替换与回滚，切换目标清理上个目标的生成文件，保留微信工具的本地私有设置。原根目录微信入口、生成配置和旧 `dist/` 已清理，原私有设置已迁入 `.build/dev/wechat/`。 [构建入口](../../scripts/build-platform.cjs) · [输出管理](../../scripts/release-output.cjs)
+
+构建回归覆盖 Web 与微信开发目录切换、两个开发平台互不覆盖、三种 Release 并存、私有设置保留与失败回滚。类型检查通过。全仓默认并发测试中，HTML 脚手架测试遇到 Windows 重命名 `EPERM`，以 `node --test --test-concurrency=2 tests/*.test.cjs` 复跑后 122 项通过、2 项既有跳过。实际构建验证了 webcard 的 Web 开发和双端 Release，并将微信开发目录从 webcard 切回 `mad-water-haven`。已生成海上避难所的远程构建用于核对分包，HTTPS 下载仍需部署后验收。微信开发者工具固定导入 `.build/dev/wechat/`，检查首屏、触摸操作与切换目标后重新编译。
+
+### 旧微信构建命令迁移
+
+脚本、HTML 迁移测试、产物回归和开发文档统一使用 `build:dev` 与 `build:release`，移除旧微信命令及隔离开关。`build:list` 由平台入口列出目标，继续显示渲染器及双端入口。 [命令迁移说明](../LOCAL_TOOLS.md#独立发布产物)
+
+类型检查通过，全仓回归 122 项通过、2 项既有跳过。实际生成了 `mad-water-haven` 微信开发包、webcard Web 开发包及其双端 Release。仓库根目录无构建产物。Vite 提示的 22 处字体与 UI 相对路径在两套 Web 产物中均有对应文件。微信模拟器和真机本轮未复测。
+
+### 平台参数简写
+
+开发构建与 Release 均可用 `--wechat` 和 `--web` 选择平台，原 `--platform` 写法继续适用。混用多种平台参数会在写入产物前报错。`--runtime-url` 仍用于微信构建。 [构建示例](../LOCAL_TOOLS.md#独立发布产物)
+
+使用简写实际构建了 `pocket-planet` 微信开发包和 Web Release，核对了微信模型分包及 Web 入口。类型检查和构建回归通过。全仓回归 122 项通过、2 项既有跳过，HTML 脚手架用例在目录重命名时复现 Windows `EPERM`。微信模拟器与真机待验。
+
+## 应用目录与构建职责
+
+现有 24 个 App 目录迁入根 `apps/`。标准 App 把代码放在自己的 `src/`，专属素材放在同级 `assets/`。webcard 将 Vite 工程整体放入 `apps/webcard/`，保留 `sources/`、`static/` 与 `folio/` 的相对关系。未登记构建的 `cyber-beast` 同步归档。根 `src/` 提供框架、共享业务与模板，`media/` 提供共享素材。HTML 迁移工具按同一布局生成新 App。 [工作流](../AGENT_WORKFLOW.md) · [目标清单](../../scripts/targets.json)
+
+微信宿主文件归 `platform/wechat/`，上下文、纹理上传兼容与深度探测归 `rendering/webgl2/`。标准场景走 `startGame`，webcard 继续复用屏幕、输入和帧循环并提交自己的渲染阶段。现有固定步进由物理场景按需调用。目标解析、资源收集和微信注入拆成独立构建模块。webcard 单独声明 `wechatCompat` 和 9 张派生资源，网页入口继续由 Vite 配置决定。开发工具的打包配置排除源 `apps/`。 [构建资源](../../scripts/target-assets.cjs) · [微信注入](../../scripts/wechat-build-options.cjs)
+
+全仓类型检查与自动回归通过，122 项通过、2 项既有跳过。25 个登记目标均完成编译，逐项核对本地模式和三个远程模式的资源路径及 SHA-256。Edge 竖屏首帧覆盖颜色匹配、海上避难所、渲染样板台和 webcard 的微信兼容入口。webcard 的 Vite 开发和生产预览均完成模型加载，开发预览另验证入场和车辆位移。工作区默认包为 `webcard`，同目标另有 Vite 和独立微信产物。微信开发者工具及真机复验路径为开场、触摸驾驶、地图菜单与分包读取。海上避难所的远程产物用于核对生成文件，下载域名需要实际部署后复验。
+
 ## Three.js r187 升级
 
 **范围**　2026-11-30，共享框架和全部 19 个目标。
@@ -18,7 +46,7 @@
 
 **依据**　模拟缺少 `WeakRef` 或 `FinalizationRegistry` 时，原生 WebGL2 绘制通过，Three 无法完成首帧。缺少浏览器 `Request` 时，r187 的 glTF 外部缓冲区加载失败。分别用旧宿主模拟和外置 `.bin` 模型复现。
 
-**改动**　构建时为 Three 资源追踪注入原生弱引用或显式释放后备实现。后备引用会持有资源直到图形对象或渲染器调用 `dispose()`。模型解析器从相同的分包或下载源读取外部缓冲区，远程模型使用原模型 URL 解析依赖，下载取消沿用模型加载尝试的取消信号。 [渲染资源引用](../../src/framework/rendering/threeWebGLReferences.js) · [模型缓冲区桥接](../../src/framework/assets/model/createRuntimeGLTFLoader.ts)
+**改动**　构建时为 Three 资源追踪注入原生弱引用或显式释放后备实现。后备引用会持有资源直到图形对象或渲染器调用 `dispose()`。模型解析器从相同的分包或下载源读取外部缓冲区，远程模型使用原模型 URL 解析依赖，下载取消沿用模型加载尝试的取消信号。 [渲染资源引用](../../src/framework/rendering/webgl2/threeWebGLReferences.js) · [模型缓冲区桥接](../../src/framework/assets/model/createRuntimeGLTFLoader.ts)
 
 **验证**　全仓类型检查通过。83 项回归通过 81 项，另两项为已知的 `mistport` 战斗时序失败。Edge 在两个弱引用 API 都可用、分别缺少、同时缺少时均通过 WebGL2 首帧，几何体与纹理释放后计数回到基线。复测真实 Draco 模型、海上避难所首帧和云端筑村与盐风庇护所的点击。无浏览器 API 的测试验证分包与远程外部 `.bin`、base64 缓冲区及取消下载。
 
@@ -38,7 +66,7 @@
 
 **范围**　2026-11-23，为 `ocean-shelter` 接入自定义相机和舱室阴影，源码基线可查 `d845c47`。
 
-**改动**　`SceneSetup` 提供可选的 `controls`、`touch(event)`、`resize` 和 `afterRender`，并支持场景级物理光照与阴影配置。HUD 命中后持有整段手势。未被 HUD 接管的触摸可交给场景自定义处理，含原生 `touchcancel`。框架继续提供 OrbitControls 的平台桥。场景换入时先应用默认渲染设置，再应用场景配置。Three.js 完成绘制后调用 `afterRender`，随后绘制 Pixi HUD。 [场景运行时](../../src/framework/runtime/startGame.ts) · [触摸桥](../../src/framework/platform/WechatPlatform.ts)
+**改动**　`SceneSetup` 提供可选的 `controls`、`touch(event)`、`resize` 和 `afterRender`，并支持场景级物理光照与阴影配置。HUD 命中后持有整段手势。未被 HUD 接管的触摸可交给场景自定义处理，含原生 `touchcancel`。框架继续提供 OrbitControls 的平台桥。场景换入时先应用默认渲染设置，再应用场景配置。Three.js 完成绘制后调用 `afterRender`，随后绘制 Pixi HUD。 [场景运行时](../../src/framework/runtime/startGame.ts) · [触摸桥](../../src/framework/platform/wechat/WechatPlatform.ts)
 
 **验证**　输入回归验证 HUD 的手势所有权、场景收到取消和 OrbitControls 回退。运行时回归验证场景切换及前后台共用一条帧循环。更改任何一个钩子时，参考 [输入测试](../../tests/platform-input.test.cjs) 和 [运行时测试](../../tests/runtime-startup.test.cjs)。
 
@@ -48,7 +76,7 @@
 
 **定位**　原 `three-platformize` 把开始、移动和结束交给同一回调。微信的回调结果类型声明只包含触点列表和时间戳，网页模拟额外填入 `type`。本地移除该字段后，稳定复现云端筑村首屏可见但无法开始，控制台无错误。
 
-**改动**　共享触摸桥在缺少 `type` 时按触点标识的加入、移动和离开恢复事件阶段，显式的取消事件仍由取消回调传递。 [微信触摸桥](../../src/framework/platform/WechatPlatform.ts)
+**改动**　共享触摸桥在缺少 `type` 时按触点标识的加入、移动和离开恢复事件阶段，显式的取消事件仍由取消回调传递。 [微信触摸桥](../../src/framework/platform/wechat/WechatPlatform.ts)
 
 **验证**　全仓类型检查通过，79 项回归通过 77 项，另两项是已知的 `mistport` 战斗时序失败。Edge 在有和无 `type` 两种回调下均验证了云端筑村开始、暂停、继续，以及盐风庇护所净屏和恢复。工作区默认构建为 `cloud-village`，`saltwind-haven` 独立包位于 `.build/releases/saltwind-haven/wechat/`。开发者已确认微信开发者工具可点击云端筑村的「开始建造」。
 
@@ -64,7 +92,7 @@
 
 **范围**　2026-11-24，`npm.cmd run dev:web -- <目标名>`。适用于单 App 首屏、Three.js 场景、Pixi HUD、指针输入和本地素材联调。 [开发工作流](../AGENT_WORKFLOW.md#4-本地网页联调)
 
-**改动**　网页构建复用微信目标的入口、渲染器和素材清单。esbuild 在本机端口提供内存产物和刷新事件。浏览器入口先安装 Canvas、指针和资源的兼容层，再启动目标 App。旧模型示例复用 GLTF 与 Draco 解析，通过浏览器 HTTP 读取模型。微信构建继续由 `build:target` 发布到项目的 `dist/` 并同步 `game.json`。 [网页命令](../../scripts/dev-web.cjs) · [浏览器兼容层](../../src/framework/platform/browser/installBrowserWx.ts)
+**改动**　网页构建复用微信目标的入口、渲染器和素材清单。esbuild 在本机端口提供内存产物和刷新事件。浏览器入口先安装 Canvas、指针和资源的兼容层，再启动目标 App。旧模型示例复用 GLTF 与 Draco 解析，通过浏览器 HTTP 读取模型。当时的微信构建写入仓库根目录的 `dist/` 并同步 `game.json`。 [网页命令](../../scripts/dev-web.cjs) · [浏览器兼容层](../../src/framework/platform/browser/installBrowserWx.ts)
 
 **验证**　11 个目标均能生成网页产物。全仓类型检查和 29 项自动测试通过。无头 Edge 验证 `nohara-house` 切房、拖动和调整视口，`ocean-shelter` 的 GLB、外部贴图、HDR 和 HUD，以及 `model-viewer` 的 WebGL2 和 Draco 模型。在临时工程验证了已有素材修改会触发网页刷新事件，并完成 `nohara-house` 和 `ocean-shelter` 的微信构建，其中 `ocean-shelter` 构建时网页服务同时运行。本工程原有 `dist/`、`game.json` 的文件清单与 SHA-256 一致，当前微信产物为 `nohara-house`。微信模拟器及真机未在本次复测。 [网页构建回归](../../tests/web-preview.test.cjs)
 

@@ -4,12 +4,14 @@
 
 | 主题 | 本地代码入口 | 可验证能力 |
 | --- | --- | --- |
-| [树叶、草地与风](vegetation-wind.md) | [风摆材质](../../src/game/templates/three/render/createWindBentMaterial.ts) · [植被实例](../../src/game/apps/render-template-lab/three/model/vegetation.ts) | 树干和树冠分层、地形布草、共享风场和固定根部 |
+| [树叶、草地与风](vegetation-wind.md) | [风摆材质](../../src/game/templates/three/render/createWindBentMaterial.ts) · [地形布点](../../src/game/templates/three/model/sampleTerrainPlacements.ts) · [植被实例](../../apps/render-template-lab/src/three/model/vegetation.ts) | 树干和树冠分层、地表密度布草、共享风场和固定根部 |
 | [水面与岸线](water.md) | [岸线水面材质](../../src/game/templates/three/render/createShorelineWaterMaterial.ts) · [带状几何](../../src/game/templates/three/model/createRibbonGeometry.ts) | 浅深水色、碎波、岸边亮线、共用边线 |
 | 地表渲染 | [地形着色材质](../../src/game/templates/three/render/createTerrainSurfaceMaterial.ts) · [地形数据图](../../src/framework/rendering/world/createTerrainField.ts) | 铺装与植被通道着色，CPU 和 GPU 共用数据 |
-| [灯光与 HDR 色彩](lighting-hdr.md) | [局部光晕](../../src/game/templates/three/render/createRadialGlow.ts) · [日夜灯光](../../src/game/apps/render-template-lab/three/render/riverLighting.ts) | 局部照明、线性高亮、色调映射和光晕 |
+| [灯光与 HDR 色彩](lighting-hdr.md) | [局部光晕](../../src/game/templates/three/render/createRadialGlow.ts) · [日夜灯光](../../apps/render-template-lab/src/three/render/riverLighting.ts) | 局部照明、线性高亮、色调映射和光晕 |
 | [场景文字](world-text.md) | [框架世界文字](../../src/framework/rendering/world/createWorldLabel.ts) · [字图生成](../../scripts/build-render-template-lab-labels.py) | 图集字面、场景遮挡、UV 揭示和局部字光 |
-| [建模与 GLB 交付](modeling.md) | [带状几何](../../src/game/templates/three/model/createRibbonGeometry.ts) · [站房模型](../../src/game/apps/render-template-lab/three/model/station.ts) · [GLB 加载桥](../../src/framework/assets/model/createRuntimeGLTFLoader.ts) | 程序几何、实例锚点和已有 GLB 资源链路 |
+| [建模与 GLB 交付](modeling.md) | [带状几何](../../src/game/templates/three/model/createRibbonGeometry.ts) · [站房模型](../../apps/render-template-lab/src/three/model/station.ts) · [GLB 加载桥](../../src/framework/assets/model/createRuntimeGLTFLoader.ts) | 程序几何、实例锚点和已有 GLB 资源链路 |
+| [锚点摆放](modeling.md#锚点摆放) | [锚点与子网格矩阵](../../src/game/templates/three/model/getAnchoredMeshParts.ts) · [实例化路灯](../../apps/render-template-lab/src/three/model/station.ts) | 单网格及多子网格使用同一布局，可继续按材质合批 |
+| [日夜参数插值](lighting-hdr.md#日夜参数插值) | [日夜光照](../../src/game/templates/three/render/createDayLighting.ts) · [河湾日夜配置](../../apps/render-template-lab/src/three/render/riverLighting.ts) | 循环时点、线性色彩插值及雾距 |
 
 首批外部取材基线为 `folio-2025` 的 `70764a9`。源码链接保留版本和成员名。附图用于辨认效果，样板的场景、模型与字图由本项目制作。 [上游源码版本](https://github.com/brunosimon/folio-2025/tree/70764a94756cc4de564e493c8ba46c4b5fe03ed1) · [上游许可](https://github.com/brunosimon/folio-2025/blob/70764a94756cc4de564e493c8ba46c4b5fe03ed1/license.md)
 

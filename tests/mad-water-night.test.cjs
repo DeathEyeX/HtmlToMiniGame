@@ -4,7 +4,7 @@ const { buildSync } = require('esbuild');
 const { Group, Mesh, Scene } = require('three');
 
 const { outputFiles: [bundle] } = buildSync({
-  entryPoints: ['src/game/apps/mad-water-haven/three/night.ts'],
+  entryPoints: ['apps/mad-water-haven/src/three/night.ts'],
   write: false, bundle: true, platform: 'node', format: 'cjs', external: ['three', 'three.quarks']
 });
 const loaded = { exports: {} };

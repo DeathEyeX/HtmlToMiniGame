@@ -300,13 +300,13 @@ function appEntry(plan) {
   const { id, entry, resources, scaffold } = plan;
   const hasAssets = Object.keys(resources).length > 0;
   const lines = [
-    "import { startGame, type CreateLocalScene } from '../../../framework/runtime/startGame';",
-    "import { reportStartupError } from '../../common/ui/reportStartupError';",
+    "import { startGame, type CreateLocalScene } from '../../../src/framework/runtime/startGame';",
+    "import { reportStartupError } from '../../../src/game/common/ui/reportStartupError';",
     `import { createScene } from ${JSON.stringify('./three/' + entry.replace(/\.ts$/u, ''))};`,
     ''
   ];
   if (hasAssets) {
-    lines.unshift("import { createResourceLoader } from '../../../framework/assets/createResourceLoader';");
+    lines.unshift("import { createResourceLoader } from '../../../src/framework/assets/createResourceLoader';");
     if (resources.runtime) lines.push("declare const GAME_RUNTIME_ASSET_URL: string | undefined;", '');
     lines.push('const resources = {');
     if (resources.packaged) lines.push(`  packaged: createResourceLoader({ kind: 'package', root: 'dist/resources/packaged/${id}' }),`);
@@ -319,7 +319,7 @@ function appEntry(plan) {
       'const createImportedScene: (...args: [...Parameters<CreateLocalScene>, typeof resources]) => ReturnType<typeof createScene> = createScene;',
       '');
   } else {
-    lines[0] = "import { startGame } from '../../../framework/runtime/startGame';";
+    lines[0] = "import { startGame } from '../../../src/framework/runtime/startGame';";
   }
   const factory = hasAssets ? '(...args) => createImportedScene(...args, resources)' : 'createScene';
   const hud = scaffold ? ", async () => (await import('./hud/prototypeHud')).createHud" : '';
@@ -353,7 +353,7 @@ const scaffoldScene = [
   ''
 ].join('\n');
 const scaffoldHud = [
-  "import type { CreateHudView } from '../../../../framework/ui/PixiHud';",
+  "import type { CreateHudView } from '../../../../src/framework/ui/PixiHud';",
   '',
   'export const createHud: CreateHudView = (_stage, _width, _height) => ({',
   '  // 将原型控件装到 stage，在 beginGesture 中返回按钮手势。',
@@ -367,11 +367,10 @@ function applyMigration(plan) {
   if (plan.issues.some(({ severity }) => severity === 'error')) throw new Error('请先处理迁移报告中的错误。');
   const { id, modules, resources } = plan;
   const targetsFile = path.join(root, 'scripts', 'targets.json');
-  const app = path.join(root, 'src', 'game', 'apps', id);
-  const media = path.join(root, 'media', id);
+  const app = path.join(root, 'apps', id);
   const buildRoot = path.join(root, '.build');
   fs.mkdirSync(buildRoot, { recursive: true });
-  for (const directory of [buildRoot, path.dirname(app), path.dirname(media)]) {
+  for (const directory of [buildRoot, path.dirname(app)]) {
     if (fs.realpathSync(directory) !== directory) throw new Error(`迁移目录须位于当前仓库 ${directory}`);
   }
   const lock = path.join(buildRoot, 'migrate-html.lock');
@@ -381,35 +380,32 @@ function applyMigration(plan) {
   try {
     const original = fs.readFileSync(targetsFile, 'utf8');
     const targets = JSON.parse(original);
-    if (Object.hasOwn(targets, id) || fs.existsSync(app) || fs.existsSync(media)) {
+    if (Object.hasOwn(targets, id) || fs.existsSync(app)) {
       throw new Error(`目标或目录 ${id} 已存在，请使用另一 App ID。`);
     }
     stage = fs.mkdtempSync(path.join(buildRoot, 'migrate-html-'));
     const appStage = path.join(stage, 'app');
+    const sourceStage = path.join(appStage, 'src');
     for (const [name, { text }] of modules) {
-      const dest = path.join(appStage, 'three', name);
+      const dest = path.join(sourceStage, 'three', name);
       fs.mkdirSync(path.dirname(dest), { recursive: true });
       fs.writeFileSync(dest, text);
     }
     if (plan.scaffold) {
-      fs.mkdirSync(path.join(appStage, 'hud'));
-      fs.writeFileSync(path.join(appStage, 'hud', 'prototypeHud.ts'), scaffoldHud);
+      fs.mkdirSync(path.join(sourceStage, 'hud'));
+      fs.writeFileSync(path.join(sourceStage, 'hud', 'prototypeHud.ts'), scaffoldHud);
     }
-    fs.writeFileSync(path.join(appStage, 'main.ts'), appEntry(plan));
-    const entry = `src/game/apps/${id}/main.ts`;
+    fs.writeFileSync(path.join(sourceStage, 'main.ts'), appEntry(plan));
+    const entry = `apps/${id}/src/main.ts`;
     const target = { entry };
     for (const [kind, source] of Object.entries(resources)) {
-      fs.cpSync(source, path.join(stage, 'media', kind), { recursive: true });
-      target[`${kind}Resources`] = `${id}/${kind}`;
+      fs.cpSync(source, path.join(appStage, 'assets', kind), { recursive: true });
+      target[`${kind}Resources`] = `./assets/${kind}`;
     }
     const targetsStage = path.join(stage, 'targets.json');
     // 提交清单前用现有构建选项检查生成入口。打包在内存中完成，失败时回收本次目录。
     fs.renameSync(appStage, app);
     committed.push(app);
-    if (Object.keys(resources).length) {
-      fs.renameSync(path.join(stage, 'media'), media);
-      committed.push(media);
-    }
     typecheck(entry);
     buildSync({ ...entryBuildOptions(entry), logLevel: 'silent' });
     if (fs.readFileSync(targetsFile, 'utf8') !== original) throw new Error('目标清单已被修改，请重新运行迁移。');

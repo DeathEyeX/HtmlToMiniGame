@@ -6,7 +6,7 @@ const { buildSync } = require('esbuild');
 const { outputFiles: [bundle] } = buildSync({
   stdin: {
     contents: "export { createBeast } from './beast'; export { createWraith } from './wraith';",
-    resolveDir: 'src/game/apps/cyber-beast/three'
+    resolveDir: 'apps/cyber-beast/src/three'
   },
   bundle: true,
   format: 'cjs',

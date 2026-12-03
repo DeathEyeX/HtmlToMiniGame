@@ -9,10 +9,10 @@ function load(entry) {
   return module.exports;
 }
 
-const evaluate = load('src/game/apps/sky-village/game/evaluate.ts');
-const templates = load('src/game/apps/sky-village/game/templates.ts');
-const { stages } = load('src/game/apps/sky-village/game/config.ts');
-const { createSession } = load('src/game/apps/sky-village/game/session.ts');
+const evaluate = load('apps/sky-village/src/game/evaluate.ts');
+const templates = load('apps/sky-village/src/game/templates.ts');
+const { stages } = load('apps/sky-village/src/game/config.ts');
+const { createSession } = load('apps/sky-village/src/game/session.ts');
 
 function moduleAt(x, options = {}) {
   return {

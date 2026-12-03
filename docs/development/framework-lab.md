@@ -1,6 +1,6 @@
 # 多米诺实验台
 
-2026-12-01 新增独立目标 `framework-lab`，用于验收 Rapier 3D、固定步长、刚体姿态同步、静态合批和实例化。首屏打开 19 张牌的直线轨道。弯道有 35 张牌，双轨共 50 张牌，双轨一次推两条路线的首牌。 [App 入口](../../src/game/apps/framework-lab/main.ts) · [轨道](../../src/game/apps/framework-lab/three/tracks.ts)
+2026-12-01 新增独立目标 `framework-lab`，用于验收 Rapier 3D、固定步长、刚体姿态同步、静态合批和实例化。首屏打开 19 张牌的直线轨道。弯道有 35 张牌，双轨共 50 张牌，双轨一次推两条路线的首牌。 [App 入口](../../apps/framework-lab/src/main.ts) · [轨道](../../apps/framework-lab/src/three/tracks.ts)
 
 ## 物理引擎选型
 
@@ -10,7 +10,7 @@ folio-2025 使用 Rapier 处理刚体、碰撞体、事件和车辆。框架参�
 
 ## 接入和资源
 
-- 入口先调用 `loadRapier()`，再创建场景。框架复用 `startGame` 的帧循环，在 `SceneSetup.update(delta)` 内固定以 1/60 秒步进，最长追三步。场景释放或重置时调用 Rapier `World.free()`。调试线框取自 `World.debugRender()`。 [WASM 加载](../../src/framework/physics/loadRapier.ts) · [物理世界](../../src/framework/physics/createRapierPhysics.ts) · [场景](../../src/game/apps/framework-lab/three/dominoLab.ts)
+- 入口先调用 `loadRapier()`，再创建场景。框架复用 `startGame` 的帧循环，在 `SceneSetup.update(delta)` 内固定以 1/60 秒步进，最长追三步。场景释放或重置时调用 Rapier `World.free()`。调试线框取自 `World.debugRender()`。 [WASM 加载](../../src/framework/physics/loadRapier.ts) · [物理世界](../../src/framework/physics/createRapierPhysics.ts) · [场景](../../apps/framework-lab/src/three/dominoLab.ts)
 - 需要 Rapier 的目标在 `scripts/targets.json` 声明 `"rapier3d": true` 并调用加载器。Web 读取原始 WASM，微信构建将 Brotli 文件和许可放进 `rapier3d-wasm` 分包，挂载后调用 `WXWebAssembly.instantiate`。绑定使用锁定版本的 wasm-bindgen 胶水，更新 Rapier 后需回归加载和物理。主包含 `ui/labels.png`，可用 `python scripts/build-framework-lab-labels.py` 重新生成。 [目标](../../scripts/targets.json) · [构建](../../scripts/build.cjs) · [WXWebAssembly](https://developers.weixin.qq.com/minigame/dev/guide/performance/perf-webassembly.html)
 - 轨道底座与标线可选逐件、合批、实例化，三种方式共用摆放数据和材质。骨牌使用各自的刚体与可见网格，调试线框随模拟同步。切换底座绘制方式时保留物理世界，切换轨道或重置时新建世界。 [共享网格工具](../../src/framework/rendering/staticMeshes.ts)
 
@@ -30,7 +30,7 @@ Edge 在 390 × 844 视口对同一轨道切换底座绘制方式，关闭碰撞
 
 `npm.cmd run typecheck` 通过。加入 WASM 扩容回归后，`npm.cmd test` 共 98 项，96 项通过，2 项既有 Mistport 测试跳过。Rapier 测试用 Node 解压实际构建的 Brotli 文件，并用标准 WebAssembly 执行微信加载器的回调路径。 [测试](../../tests/framework-lab.test.cjs)
 
-`npm.cmd run build:target -- framework-lab --isolated` 生成 `.build/releases/framework-lab/wechat/`。构建报告中主包约 1.33 MB，`rapier3d-wasm` 分包约 1.01 MB，其中 WASM 为 995,540 字节。无物理对照目标 `controls` 的产物依赖图无 Rapier，资源清单无 WASM 分包。
+`npm.cmd run build:release -- framework-lab --platform wechat` 生成 `.build/releases/framework-lab/wechat/`。构建报告中主包约 1.33 MB，`rapier3d-wasm` 分包约 1.01 MB，其中 WASM 为 995,540 字节。无物理对照目标 `controls` 的产物依赖图无 Rapier，资源清单无 WASM 分包。
 
 ## 微信 WASM 扩容故障
 

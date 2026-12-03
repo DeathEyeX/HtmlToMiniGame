@@ -11,8 +11,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "src/game/apps/drift-era"
-MEDIA = ROOT / "media/drift-era/packaged"
+SOURCE = ROOT / "apps/drift-era/src"
+MEDIA = ROOT / "apps/drift-era/assets/packaged"
 CELL_SIZE = 40
 COLUMNS = 16
 

@@ -1,5 +1,5 @@
 import { Container, Graphics, Sprite } from 'pixi.js';
-import type { HudGesture } from '../../../framework/platform/WechatPlatform';
+import type { HudGesture } from '../../../framework/platform/wechat/WechatPlatform';
 import { loadPackagedUIAtlas } from '../ui/packagedUIAtlas';
 import type { createWorkbenchScene } from './Workbench';
 import { finishes } from './finishes';

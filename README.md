@@ -34,10 +34,10 @@ npm run dev:web -- showcase
 安装依赖后，在仓库根目录构建目标，生成所选应用的代码和素材。
 
 ```sh
-npm run build:target -- showcase
+npm run build:dev -- showcase --wechat
 ```
 
-在微信开发者工具中以「小游戏」模式导入仓库根目录。若当前账号对仓库配置的 AppID 无权限，导入时选择有权限的小游戏 AppID，再点击「编译」。切换应用时，将命令中的 `showcase` 换成对应的目标 ID，重新构建后再点击「编译」。各目标共用一份 `dist/` 和 `game.json` 中由构建管理的分包配置。网页预览在内存中构建，可以与微信开发者工具并行使用。 [本地联调与微信验收流程](docs/AGENT_WORKFLOW.md#4-本地网页联调)
+在微信开发者工具中以「小游戏」模式导入 `.build/dev/wechat/`，选择有权限的小游戏 AppID，再点击「编译」。切换应用时更换命令中的目标 ID，构建会刷新同一个开发目录。Web 开发产物位于 `.build/dev/web/`，网页热更新使用 `dev:web`。Release 产物位于 `.build/releases/<app-id>/<子目标>/`，可分别导入或部署。 [构建与产物目录](docs/LOCAL_TOOLS.md#独立发布产物)
 
 ## 示例应用
 
@@ -62,29 +62,29 @@ npm run build:target -- showcase
 | 路径 | 用途 |
 | --- | --- |
 | [`src/framework/`](src/framework/) | 平台适配、共享渲染与输入、资源加载 |
-| [`src/game/apps/`](src/game/apps/) | 各应用入口、Three.js 场景和 Pixi HUD |
+| [`apps/`](apps/) | 各应用的入口、场景、HUD 和专属素材 |
 | [`src/game/common/`](src/game/common/) | 多个应用共用的场景、玩法和 UI |
-| [`media/`](media/) | HUD 图集、模型、贴图和其他源素材 |
+| [`media/`](media/) | 跨应用共享素材 |
 | [`scripts/targets.json`](scripts/targets.json) | 目标入口、WebGL 模式和素材声明 |
 
-新增应用时，在 `src/game/apps/<app-id>/main.ts` 调用 `startGame` 装配场景和 HUD，并在 `scripts/targets.json` 注册同名目标。运行设备须支持 WebGL2。 [新增应用与素材](docs/ARCHITECTURE_AND_USAGE.md#5-新增应用和素材)
+新增应用时，在 `apps/<app-id>/src/main.ts` 调用 `startGame` 装配场景和 HUD，并在 `scripts/targets.json` 注册同名目标。运行设备须支持 WebGL2。 [新增应用与素材](docs/ARCHITECTURE_AND_USAGE.md#5-新增应用和素材)
 
-`packagedResources` 随微信主包提供，`runtimeResources` 默认进入微信资源分包。以 `ocean-shelter` 为例，也可以将 `media/ocean-shelter/runtime/` 的内容按原目录结构部署到资源服务，再构建远程资源版。将示例地址替换为自己的资源目录 URL。 [运行时资源配置](docs/ARCHITECTURE_AND_USAGE.md#运行时资源)
+`packagedResources` 随微信主包提供，`runtimeResources` 默认进入微信资源分包。以 `ocean-shelter` 为例，也可以将 `apps/ocean-shelter/assets/runtime/` 的内容按原目录结构部署到资源服务，再构建远程资源版。将示例地址替换为自己的资源目录 URL。 [运行时资源配置](docs/ARCHITECTURE_AND_USAGE.md#运行时资源)
 
 ```sh
-npm run build:target -- ocean-shelter --runtime-url https://assets.example.com/ocean-shelter/v1/
+npm run build:release -- ocean-shelter --platform wechat --runtime-url https://assets.example.com/ocean-shelter/v1/
 ```
 
 ## 开发检查与文档
 
-Folio 2025 的 TypeScript 游戏、原始素材和对照源码位于同一个 App。安装该 App 的依赖后，用 `npm run dev:web -- webcard` 联调。用 `npm run build:web -- webcard` 生成网页，用 `npm run build:target -- webcard --isolated` 生成微信开发者工具工程。 [webcard 迁移记录](docs/development/webcard.md)
+Folio 2025 的 TypeScript 游戏、原始素材和对照源码位于同一个 App。安装该 App 的依赖后，用 `npm run dev:web -- webcard` 联调。使用 `build:release -- webcard --platform web` 生成网页，选择 `--platform wechat` 生成独立微信工程。 [webcard 迁移记录](docs/development/webcard.md)
 
 ```sh
 npm run typecheck
 npm test
 ```
 
-本地工具支持检查和迁移 HTML 原型、无头浏览器首帧、HUD 触摸区域以及微信构建资源。需要手工适配的原型可以用 `migrate:html` 的 `--scaffold` 参数生成可构建的 App 骨架。使用 `npm run build:web -- ocean-shelter` 生成可部署网页，或用 `npm run build:target -- ocean-shelter --isolated` 生成可单独导入的微信项目。 [本地工具用法](docs/LOCAL_TOOLS.md)
+本地工具支持检查和迁移 HTML 原型、无头浏览器首帧、HUD 触摸区域以及微信构建资源。需要手工适配的原型可以用 `migrate:html` 的 `--scaffold` 参数生成可构建的 App 骨架。 [本地工具用法](docs/LOCAL_TOOLS.md)
 
 历史文档中的 `PixiWechatTest` 指本项目。文档示例中的本地目录请替换为你的仓库路径。
 

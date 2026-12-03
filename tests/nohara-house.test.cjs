@@ -6,7 +6,7 @@ const { buildSync } = require('esbuild');
 const { Container } = require('pixi.js');
 const { Scene } = require('three');
 
-const app = 'src/game/apps/nohara-house';
+const app = 'apps/nohara-house/src';
 const { outputFiles: [bundle] } = buildSync({
   stdin: {
     contents: "export { createHouseHud } from './hud/houseHud'; export { createHouseScene } from './three/houseScene';",
@@ -17,9 +17,9 @@ const { outputFiles: [bundle] } = buildSync({
   external: ['pixi.js', 'three'],
   write: false
 });
-const png = fs.readFileSync('media/nohara-house/packaged/ui/labels.png');
+const png = fs.readFileSync('apps/nohara-house/assets/packaged/ui/labels.png');
 const page = { width: png.readUInt32BE(16), height: png.readUInt32BE(20) };
-const spritePng = fs.readFileSync('media/nohara-house/packaged/characters/shinnosuke.png');
+const spritePng = fs.readFileSync('apps/nohara-house/assets/packaged/characters/shinnosuke.png');
 const character = { width: spritePng.readUInt32BE(16), height: spritePng.readUInt32BE(20) };
 
 const width = 390;

@@ -1,7 +1,8 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const { buildSync } = require('esbuild');
-const { DataTexture, RepeatWrapping, Vector2 } = require('three');
+const { BoxGeometry, Color, DataTexture, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshBasicMaterial,
+  Object3D, RepeatWrapping, Vector2, Vector3 } = require('three');
 
 const { outputFiles: [bundle] } = buildSync({
   stdin: {
@@ -10,7 +11,10 @@ const { outputFiles: [bundle] } = buildSync({
       'export { createWindField } from "./src/framework/rendering/world/createWindField";',
       'export { createWorldLabel } from "./src/framework/rendering/world/createWorldLabel";',
       'export { createRibbonGeometry } from "./src/game/templates/three/model/createRibbonGeometry";',
-      'export { createShorelineWaterMaterial } from "./src/game/templates/three/render/createShorelineWaterMaterial";'
+      'export { createShorelineWaterMaterial } from "./src/game/templates/three/render/createShorelineWaterMaterial";',
+      'export { getAnchoredMeshParts } from "./src/game/templates/three/model/getAnchoredMeshParts";',
+      'export { sampleTerrainPlacements } from "./src/game/templates/three/model/sampleTerrainPlacements";',
+      'export { createDayLighting } from "./src/game/templates/three/render/createDayLighting";'
     ].join('\n'),
     resolveDir: process.cwd()
   },
@@ -18,7 +22,74 @@ const { outputFiles: [bundle] } = buildSync({
 });
 const moduleResult = { exports: {} };
 new Function('require', 'module', bundle.text)(require, moduleResult);
-const { createTerrainField, createWindField, createWorldLabel, createRibbonGeometry, createShorelineWaterMaterial } = moduleResult.exports;
+const { createTerrainField, createWindField, createWorldLabel, createRibbonGeometry, createShorelineWaterMaterial,
+  getAnchoredMeshParts, sampleTerrainPlacements, createDayLighting } = moduleResult.exports;
+
+test('terrain placements obey density masks, exclusion and the sampling budget', () => {
+  let attempts = 0;
+  const placements = sampleTerrainPlacements({
+    limit: 4, maxAttempts: 3, candidate: () => [attempts++, 0],
+    density: x => x === 1 ? 0 : 1,
+    blocked: x => x === 0,
+    random: () => 0.5
+  });
+  assert.deepEqual([...placements], [{ index: 0, x: 2, z: 0 }]);
+  assert.equal(attempts, 3);
+});
+
+test('anchored mesh parts retain nested offsets, rotation and scale in layout space', () => {
+  const layout = new Group();
+  layout.position.set(40, 20, 10);
+  const parent = new Group();
+  parent.position.x = 3;
+  parent.rotation.z = Math.PI / 2;
+  layout.add(parent);
+  const anchor = new Object3D();
+  anchor.name = 'lamp-1';
+  anchor.position.y = 1;
+  anchor.scale.setScalar(2);
+  parent.add(anchor);
+
+  const model = new Group();
+  model.position.y = 6;
+  const geometry = new BoxGeometry();
+  const material = new MeshBasicMaterial();
+  const stem = new Mesh(geometry, material);
+  stem.position.x = 1;
+  const cap = new Mesh(geometry, material);
+  cap.position.y = 1;
+  stem.add(cap);
+  model.add(stem);
+  const parts = getAnchoredMeshParts(layout, 'lamp-', model);
+  assert.deepEqual(parts.map(part => part.mesh), [stem, cap]);
+  const origin = new Vector3().setFromMatrixPosition(parts[1].matrices[0]);
+  assert.ok(origin.distanceTo(new Vector3(0, 2, 0)) < 1e-9);
+  assert.equal(new Vector3().setFromMatrixScale(parts[1].matrices[0]).x, 2);
+  assert.deepEqual(getAnchoredMeshParts(layout, 'tree-', model), []);
+  geometry.dispose();
+  material.dispose();
+});
+
+test('day lighting blends in linear space and wraps to the first preset', () => {
+  const background = new Color();
+  const fog = new Fog();
+  const daylight = new DirectionalLight();
+  const ambient = new HemisphereLight();
+  const day = { background: 0xffffff, sun: 0xffffff, sunIntensity: 2, sky: 0xffffff, ground: 0,
+    ambientIntensity: 1, fogNear: 10, fogFar: 40 };
+  const night = { ...day, background: 0, sun: 0, sunIntensity: 1, fogNear: 20 };
+  const apply = createDayLighting([day, night], { background, fog, daylight, ambient });
+  for (const time of [0.25, 0.75, -0.25]) {
+    apply(time);
+    assert.deepEqual(background.toArray(), [0.5, 0.5, 0.5]);
+    assert.ok(fog.color.equals(background));
+    assert.equal(fog.near, 15);
+    assert.equal(daylight.intensity, 1.5);
+  }
+  apply(1);
+  assert.equal(daylight.intensity, 2);
+  assert.equal(background.getHex(), 0xffffff);
+});
 
 test('terrain weights are packed at texel centers and interpolated in world coordinates', () => {
   const field = createTerrainField({ minX: -4, minZ: 2, width: 8, depth: 4 }, 2,

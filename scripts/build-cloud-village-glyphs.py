@@ -1,6 +1,6 @@
 """Bake the cloud-village HUD glyphs: labels from hud/copy.ts plus digit sets.
 
-Outputs media/cloud-village/packaged/ui/glyphs.png and hud/glyphs.ts.
+Outputs apps/cloud-village/assets/packaged/ui/glyphs.png and hud/glyphs.ts.
 Labels bake at 2x the logical size (HUD draws them at 0.5 scale) so the atlas
 stays crisp on DPR-2 screens, matching the other apps' label atlases.
 """
@@ -12,9 +12,9 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-COPY_TS = ROOT / "src/game/apps/cloud-village/hud/copy.ts"
-MEDIA = ROOT / "media/cloud-village/packaged/ui"
-HUD_DIR = ROOT / "src/game/apps/cloud-village/hud"
+COPY_TS = ROOT / "apps/cloud-village/src/hud/copy.ts"
+MEDIA = ROOT / "apps/cloud-village/assets/packaged/ui"
+HUD_DIR = ROOT / "apps/cloud-village/src/hud"
 
 # 数字与符号的烘焙字号（逻辑值）：34 记分、24 顶栏数值、20 面板数值
 DIGIT_SIZES = [34, 24, 20]

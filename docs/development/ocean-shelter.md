@@ -6,15 +6,15 @@
 
 **背景**　将 HTML 原型中的 UI 和 Three.js 场景迁到微信小游戏。早期接线曾放在 Showcase 首页，最终确认由独立构建目标直达全船总览。
 
-**改动**　场景创建与动画、相机及触摸、Pixi HUD、素材读取分别由 App 自己的模块负责。单指转船、双指缩放、舱室清单、船员、垂钓甲板、海况、总览和温室移栽工作台都由该目标装配。检查入口、分包或切换构建后的资源残留时，先对照目标清单。 [入口](../../src/game/apps/ocean-shelter/main.ts) · [场景](../../src/game/apps/ocean-shelter/three/OceanShelter.ts) · [镜头](../../src/game/apps/ocean-shelter/three/OceanCamera.ts) · [HUD](../../src/game/apps/ocean-shelter/hud/OceanShelterHud.ts) · [目标清单](../../scripts/targets.json)
+**改动**　场景创建与动画、相机及触摸、Pixi HUD、素材读取分别由 App 自己的模块负责。单指转船、双指缩放、舱室清单、船员、垂钓甲板、海况、总览和温室移栽工作台都由该目标装配。检查入口、分包或切换构建后的资源残留时，先对照目标清单。 [入口](../../apps/ocean-shelter/src/main.ts) · [场景](../../apps/ocean-shelter/src/three/OceanShelter.ts) · [镜头](../../apps/ocean-shelter/src/three/OceanCamera.ts) · [HUD](../../apps/ocean-shelter/src/hud/OceanShelterHud.ts) · [目标清单](../../scripts/targets.json)
 
-**验证**　`npm.cmd run build:target -- ocean-shelter` 构建后，微信开发者工具直接显示全船总览。迁移阶段实测过温室聚焦、工作台特写和返回总览。目标隔离由自动测试覆盖。 [构建隔离测试](../../tests/build-targets.test.cjs)
+**验证**　当时的微信构建完成后，微信开发者工具直接显示全船总览。迁移阶段实测过温室聚焦、工作台特写和返回总览。目标隔离由自动测试覆盖。 [构建隔离测试](../../tests/build-targets.test.cjs)
 
 ## 场景素材分离
 
 **范围**　2026-11-24，`ocean-shelter`，默认微信分包和远程构建均纳入验证。
 
-**改动**　HUD 源文件位于 `media/ocean-shelter/packaged/ui/`。场景素材位于 `media/ocean-shelter/runtime/`，其中 `models/galley/` 保持 GLB 与外部贴图的相对路径。App 用同一个运行资源源读取模型和其贴图。遇到字形缺失时，查 `hud/hudCopy.ts`、`content.ts` 与生成脚本，修改文案后重建字形图集。 [场景资源](../../src/game/apps/ocean-shelter/three/assets.ts) · [HUD 资源](../../src/game/apps/ocean-shelter/hud/assets.ts) · [字形脚本](../../scripts/build-ocean-glyphs.py) · [框架资源记录](framework.md#主包与运行时资源)
+**改动**　HUD 源文件位于 `apps/ocean-shelter/assets/packaged/ui/`。场景素材位于 `apps/ocean-shelter/assets/runtime/`，其中 `models/galley/` 保持 GLB 与外部贴图的相对路径。App 用同一个运行资源源读取模型和其贴图。遇到字形缺失时，查 `hud/hudCopy.ts`、`content.ts` 与生成脚本，修改文案后重建字形图集。 [场景资源](../../apps/ocean-shelter/src/three/assets.ts) · [HUD 资源](../../apps/ocean-shelter/src/hud/assets.ts) · [字形脚本](../../scripts/build-ocean-glyphs.py) · [框架资源记录](framework.md#主包与运行时资源)
 
 **验证**　默认构建和本机 HTTP 下载版均在微信模拟器显示完整场景与 HUD。服务器记录确认 GLB、外部贴图和 HDR 的请求返回 200。公网 HTTPS 真机链路待验。较早一次真机预览码生成对应上一版资源布局，详情见 [旧素材预览修复](wechat-preview-enoent.md)。
 
@@ -29,7 +29,7 @@
 | 两个竖屏的厨房模型组合投影高度增幅 | 约 55% | 约 40% |
 | 320 × 568 下距详情面板 | 约 23 px | 约 45 px |
 
-**采用**　合入留白较充足的方案。仅 03A 厨房竖屏调整镜头中心和放大尺度，保持原观察角度和其他视图。两组均首轮达标，本次未观测到返工差异。 [镜头代码](../../src/game/apps/ocean-shelter/three/OceanCamera.ts) · [相机回归](../../tests/ocean-camera.test.cjs)
+**采用**　合入留白较充足的方案。仅 03A 厨房竖屏调整镜头中心和放大尺度，保持原观察角度和其他视图。两组均首轮达标，本次未观测到返工差异。 [镜头代码](../../apps/ocean-shelter/src/three/OceanCamera.ts) · [相机回归](../../tests/ocean-camera.test.cjs)
 
 **复验**　以连续渲染帧判定相机稳定后采集画面。两种竖屏和 960 × 540 横屏均走通「全船 → 舱室 → 03A 厨房 → 总览」，横屏相机与基线一致。复查厨房的 14 项实际资源请求，含四个 GLB 和炉体外部贴图。对照截图与报告位于 `.build/ocean-shelter-ab/results/`。把稳定机位、主体投影和 HUD 边距的测量方法补入技能参考。 [场景与截图](../../skills/threejs-wechat-scenes/references/visual-review.md)
 

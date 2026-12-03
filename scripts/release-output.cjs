@@ -75,12 +75,9 @@ function pruneEmptyDirectories(entries) {
   }
 }
 
-function writeRelease(name, platform, files) {
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(name) || !['web', 'wechat', 'wechat-remote'].includes(platform)) {
-    throw new Error('无效的 App ID 或产物平台。');
-  }
+function writeBuildOutput(segments, platform, files) {
   let parent = root;
-  for (const segment of ['.build', 'releases', name]) {
+  for (const segment of ['.build', ...segments]) {
     parent = path.join(parent, segment);
     fs.mkdirSync(parent, { recursive: true });
     if (fs.realpathSync(parent) !== parent) throw new Error(`产物目录须位于当前仓库 ${parent}`);
@@ -94,6 +91,11 @@ function writeRelease(name, platform, files) {
     const entries = outputEntries(destination);
     const existing = new Set(entries.filter(entry => entry.isFile())
       .map(entry => path.relative(destination, path.join(entry.parentPath, entry.name))));
+    // 固定导入目录由开发者工具保存本地设置，切换目标时只替换构建文件。
+    if (platform === 'wechat' || platform === 'wechat-remote') {
+      if (files.has('project.private.config.json')) throw new Error('微信本地设置由开发者工具管理。');
+      existing.delete('project.private.config.json');
+    }
     publishFiles(destination, parent, files, existing);
     pruneEmptyDirectories(entries);
     return destination;
@@ -102,4 +104,16 @@ function writeRelease(name, platform, files) {
   }
 }
 
-module.exports = { writeRelease, publishFiles, outputEntries, pruneEmptyDirectories };
+function writeDevelopment(platform, files) {
+  if (!['web', 'wechat'].includes(platform)) throw new Error('无效的开发构建平台。');
+  return writeBuildOutput(['dev'], platform, files);
+}
+
+function writeRelease(name, platform, files) {
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(name) || !['web', 'wechat', 'wechat-remote'].includes(platform)) {
+    throw new Error('无效的 App ID 或产物平台。');
+  }
+  return writeBuildOutput(['releases', name], platform, files);
+}
+
+module.exports = { writeDevelopment, writeRelease, publishFiles, outputEntries };

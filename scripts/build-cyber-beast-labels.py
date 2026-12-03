@@ -7,8 +7,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 ROOT = Path(__file__).resolve().parents[1]
-MEDIA = ROOT / "media/cyber-beast/packaged/ui"
-HUD = ROOT / "src/game/apps/cyber-beast/hud"
+MEDIA = ROOT / "apps/cyber-beast/assets/packaged/ui"
+HUD = ROOT / "apps/cyber-beast/src/hud"
 LABELS = {
     "gallery": ("赛博生物展厅", "msyhbd.ttc", 14),
     "title": ("RIFT HOUND", "bahnschrift.ttf", 58),

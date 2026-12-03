@@ -6,7 +6,7 @@ const { buildSync } = require('esbuild');
 const { outputFiles: [bundle] } = buildSync({
   stdin: {
     contents: "export { createDriftGame } from './game'; export { routes } from './routes';",
-    resolveDir: 'src/game/apps/drift-era'
+    resolveDir: 'apps/drift-era/src'
   },
   bundle: true,
   format: 'cjs',

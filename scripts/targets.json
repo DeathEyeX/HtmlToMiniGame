@@ -1,83 +1,95 @@
 {
-  "controls": { "entry": "src/game/apps/controls/main.ts" },
-  "model-viewer": { "entry": "src/game/apps/model-viewer/main.ts" },
-  "showcase": { "entry": "src/game/apps/showcase/main.ts", "assets": ["pixi-ui-probe.png"] },
-  "showcase-model": { "entry": "src/game/apps/showcase/withModel.ts", "assets": ["pixi-ui-probe.png"] },
-  "webgl2": { "entry": "src/game/apps/webgl2/main.ts" },
-  "webgl2-model": { "entry": "src/game/apps/webgl2/withModel.ts" },
-  "pixi-ui": { "entry": "src/game/apps/pixi-ui/main.ts", "assets": ["pixi-ui-probe.png"] },
-  "workbench": { "entry": "src/game/apps/workbench/main.ts", "assets": ["pixi-ui-probe.png"] },
-  "color-match": { "entry": "src/game/apps/color-match/main.ts", "assets": ["pixi-ui-probe.png"] },
+  "controls": { "entry": "apps/controls/src/main.ts" },
+  "model-viewer": { "entry": "apps/model-viewer/src/main.ts" },
+  "showcase": { "entry": "apps/showcase/src/main.ts", "assets": ["pixi-ui-probe.png"] },
+  "showcase-model": { "entry": "apps/showcase/src/withModel.ts", "assets": ["pixi-ui-probe.png"] },
+  "webgl2": { "entry": "apps/webgl2/src/main.ts" },
+  "webgl2-model": { "entry": "apps/webgl2/src/withModel.ts" },
+  "pixi-ui": { "entry": "apps/pixi-ui/src/main.ts", "assets": ["pixi-ui-probe.png"] },
+  "workbench": { "entry": "apps/workbench/src/main.ts", "assets": ["pixi-ui-probe.png"] },
+  "color-match": { "entry": "apps/color-match/src/main.ts", "assets": ["pixi-ui-probe.png"] },
   "ocean-shelter": {
-    "entry": "src/game/apps/ocean-shelter/main.ts",
-    "packagedResources": "ocean-shelter/packaged",
-    "runtimeResources": "ocean-shelter/runtime"
+    "entry": "apps/ocean-shelter/src/main.ts",
+    "packagedResources": "./assets/packaged",
+    "runtimeResources": "./assets/runtime"
   },
   "nohara-house": {
-    "entry": "src/game/apps/nohara-house/main.ts",
-    "packagedResources": "nohara-house/packaged"
+    "entry": "apps/nohara-house/src/main.ts",
+    "packagedResources": "./assets/packaged"
   },
   "drift-era": {
-    "entry": "src/game/apps/drift-era/main.ts",
-    "packagedResources": "drift-era/packaged"
+    "entry": "apps/drift-era/src/main.ts",
+    "packagedResources": "./assets/packaged"
   },
   "tidal-harbor": {
-    "entry": "src/game/apps/tidal-harbor/main.ts",
-    "packagedResources": "tidal-harbor/packaged"
+    "entry": "apps/tidal-harbor/src/main.ts",
+    "packagedResources": "./assets/packaged"
   },
   "saltwind-haven": {
-    "entry": "src/game/apps/saltwind-haven/main.ts",
-    "packagedResources": "saltwind-haven/packaged"
+    "entry": "apps/saltwind-haven/src/main.ts",
+    "packagedResources": "./assets/packaged"
   },
   "mad-water-haven": {
-    "entry": "src/game/apps/mad-water-haven/main.ts",
-    "packagedResources": "mad-water-haven/packaged"
+    "entry": "apps/mad-water-haven/src/main.ts",
+    "packagedResources": "./assets/packaged"
   },
   "war-outpost": {
-    "entry": "src/game/apps/war-outpost/main.ts",
-    "packagedResources": "war-outpost/packaged"
+    "entry": "apps/war-outpost/src/main.ts",
+    "packagedResources": "./assets/packaged"
   },
   "sky-village": {
-    "entry": "src/game/apps/sky-village/main.ts",
-    "packagedResources": "sky-village/packaged"
+    "entry": "apps/sky-village/src/main.ts",
+    "packagedResources": "./assets/packaged"
   },
   "cloud-village": {
-    "entry": "src/game/apps/cloud-village/main.ts",
-    "packagedResources": "cloud-village/packaged"
+    "entry": "apps/cloud-village/src/main.ts",
+    "packagedResources": "./assets/packaged"
   },
   "comic-town": {
-    "entry": "src/game/apps/comic-town/main.ts",
-    "packagedResources": "comic-town/packaged"
+    "entry": "apps/comic-town/src/main.ts",
+    "packagedResources": "./assets/packaged"
   },
   "pocket-planet": {
-    "entry": "src/game/apps/pocket-planet/main.ts",
-    "packagedResources": "pocket-planet/packaged",
-    "runtimeResources": "pocket-planet/runtime"
+    "entry": "apps/pocket-planet/src/main.ts",
+    "packagedResources": "./assets/packaged",
+    "runtimeResources": "./assets/runtime"
   },
   "mistport": {
-    "entry": "src/game/apps/mistport/main.ts"
+    "entry": "apps/mistport/src/main.ts"
   },
   "quark-test": {
-    "entry": "src/game/apps/quark-test/main.ts",
-    "packagedResources": "quark-test/packaged"
+    "entry": "apps/quark-test/src/main.ts",
+    "packagedResources": "./assets/packaged"
   },
   "framework-lab": {
-    "entry": "src/game/apps/framework-lab/main.ts",
-    "packagedResources": "framework-lab/packaged",
+    "entry": "apps/framework-lab/src/main.ts",
+    "packagedResources": "./assets/packaged",
     "rapier3d": true
   },
   "render-template-lab": {
-    "entry": "src/game/apps/render-template-lab/main.ts",
-    "packagedResources": "render-template-lab/packaged"
+    "entry": "apps/render-template-lab/src/main.ts",
+    "packagedResources": "./assets/packaged"
   },
   "webcard": {
-    "entry": "src/game/apps/webcard/main.ts",
-    "webEntry": "src/game/apps/webcard/sources/index.html",
-    "viteProject": "src/game/apps/webcard",
+    "entry": "apps/webcard/main.ts",
+    "webEntry": "apps/webcard/sources/index.html",
+    "viteProject": "apps/webcard",
+    "wechatCompat": true,
     "rapier3d": true,
     "packagedResources": "./assets/packaged",
     "runtimeResources": "./static",
     "runtimeVariants": "./assets/wechat",
+    "runtimeVariantFiles": [
+      "ui/map/map-day.jpg",
+      "ui/map/map-night.jpg",
+      "ui/previews/achievements.jpg",
+      "ui/previews/behindTheScene.jpg",
+      "ui/previews/circuit.jpg",
+      "ui/previews/controls.jpg",
+      "ui/previews/home.jpg",
+      "ui/previews/options.jpg",
+      "ui/previews/whispers.jpg"
+    ],
     "runtimeFiles": [
       "achievements/glyphs.png",
       "areas/areas.glb",

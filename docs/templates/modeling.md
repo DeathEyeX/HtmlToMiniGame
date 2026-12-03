@@ -16,10 +16,14 @@
 
 上游把模型和参考节点分开，树木实例从参考矩阵读取位置；对象构建按节点前缀识别 `trimesh`、`hull` 等碰撞类型。可借用这种合同。只有业务确实采用同一命名并验证导出后，才写共享解析层。 [树木参考矩阵](https://github.com/brunosimon/folio-2025/blob/70764a94756cc4de564e493c8ba46c4b5fe03ed1/sources/Game/World/Trees.js#L41) · [碰撞节点](https://github.com/brunosimon/folio-2025/blob/70764a94756cc4de564e493c8ba46c4b5fe03ed1/sources/Game/Objects.js#L111)
 
+## 锚点摆放
+
+`getAnchoredMeshParts(layout, prefix, model)` 从布局树读取指定前缀的锚点，把静态模型的各子网格放到每个锚点下。输入可用 GLB 加载后的场景树，也可用程序组装的对象树。输出矩阵相对于布局根节点，模型根节点作为原点。使用正缩放的静态网格，按几何和材质把矩阵交给 `createStaticInstances`。实例与共享几何、材质由调用场景分别释放。 [模板](../../src/game/templates/three/model/getAnchoredMeshParts.ts) · [站房路灯](../../apps/render-template-lab/src/three/model/station.ts)
+
 ## 验收交接
 
 1. 保存可编辑源资产、导出参数和最终 GLB。注明资源许可、贴图来源、关键尺寸、轴向、锚点和节点名。
 2. 在粗模和正式材质下分别检查构图、接缝、法线、透明队列、阴影以及可交互边界。重复地物对比独立网格和实例的可见范围。
 3. 用实际加载器验证模型、外部缓冲和贴图。记录首屏和退出释放，按构建报告核对主包、分包与资源引用。
 
-程序建模可直接使用带状几何模板，传入 Z 范围、细分段数和两条边。相邻网格共享边线采样，空间锚点和建筑部件参考河湾站房。GLB 装配与外部资源参考海上避难所。 [带状几何](../../src/game/templates/three/model/createRibbonGeometry.ts) · [站房构件](../../src/game/apps/render-template-lab/three/model/station.ts) · [GLB 读取](../../src/game/apps/ocean-shelter/three/assets.ts)
+程序建模可直接使用带状几何模板，传入 Z 范围、细分段数和两条边。相邻网格共享边线采样，空间锚点和建筑部件参考河湾站房。GLB 装配与外部资源参考海上避难所。 [带状几何](../../src/game/templates/three/model/createRibbonGeometry.ts) · [站房构件](../../apps/render-template-lab/src/three/model/station.ts) · [GLB 读取](../../apps/ocean-shelter/src/three/assets.ts)

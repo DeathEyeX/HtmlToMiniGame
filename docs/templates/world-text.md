@@ -12,6 +12,6 @@
 - **动画文字**　使用 UV 与进度 uniform 做显示范围，更新进度即可重新揭示同一张图。帧间改变的数字用图集行列索引或 BitmapText。动态多语言大量出字时，还要验证字形覆盖、断行和请求大小。
 - **验收**　在最小视口和实际机位读关键字，验证光源亮起后仍有对比。斜视、遮挡和距离改变时，核对字面位置与板面。手机上对照揭示过程与完成后的全字，世界字与 Pixi HUD 分别检查。
 
-河湾样板的世界字为「河湾观测站」，点击日夜按钮重放 UV 揭示。字体源为构建脚本使用的系统字体，运行时把主包 PNG 当作线性遮罩读取。 [世界字样例](../../src/game/apps/render-template-lab/three/render/stationLighting.ts) · [字图脚本](../../scripts/build-render-template-lab-labels.py)
+河湾样板的世界字为「河湾观测站」，点击日夜按钮重放 UV 揭示。字体源为构建脚本使用的系统字体，运行时把主包 PNG 当作线性遮罩读取。 [世界字样例](../../apps/render-template-lab/src/three/render/stationLighting.ts) · [字图脚本](../../scripts/build-render-template-lab-labels.py)
 
 暮色标准档在同一字面前叠加一层局部光晕，采样字形 R 通道并沿用揭示进度和深度遮挡。轻量档保留字形并停用这层光晕。多处物体需要相互扩散高亮时，评估独立的全屏 Bloom 路径。 [灯光与 HDR 色彩](lighting-hdr.md#颜色与高亮)

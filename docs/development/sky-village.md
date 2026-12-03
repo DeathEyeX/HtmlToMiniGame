@@ -2,7 +2,7 @@
 
 ## 范围
 
-2026-11-25。新增独立构建目标 `sky-village`，入口 `src/game/apps/sky-village/main.ts`，改动集中在 App 目录，未修改 `src/framework/`。共享改动仅 `scripts/targets.json` 增加同名目标。
+2026-11-25。新增独立构建目标 `sky-village`，入口 `apps/sky-village/src/main.ts`，改动集中在 App 目录，未修改 `src/framework/`。共享改动仅 `scripts/targets.json` 增加同名目标。
 
 ## 背景
 
@@ -25,7 +25,7 @@
 - `environment.ts`：三层淡墨山峦与云海做视差跟随，岩崖、树木、篱笆、拱桥固定在世界原点。
 - `SkyVillage.ts`：相机跟随塔顶、吊绳与吊钩、落点准星、坍塌时把房屋从塔上摘除后独立下落、HUD 刷新节流（版本变化或 0.09 秒）。
 
-**HUD（`hud/`）**：Pixi Graphics + 主包字形图集。分数/连击、层数/容错、十格稳定度、文明标签、补建提示、Perfect 金色反馈、文明突破横幅、危险闪烁边框，以及首页、暂停、结算三套面板。文案集中在 `hud/copy.ts`，改文案后执行 `python scripts/build-sky-village-glyphs.py` 重建 `media/sky-village/packaged/ui/glyphs.png` 与 `hud/glyphs.ts`（脚本只收集 `copy.ts`、`config.ts`、`templates.ts` 里的字符串字面量，注释不参与打包）。
+**HUD（`hud/`）**：Pixi Graphics + 主包字形图集。分数/连击、层数/容错、十格稳定度、文明标签、补建提示、Perfect 金色反馈、文明突破横幅、危险闪烁边框，以及首页、暂停、结算三套面板。文案集中在 `hud/copy.ts`，改文案后执行 `python scripts/build-sky-village-glyphs.py` 重建 `apps/sky-village/assets/packaged/ui/glyphs.png` 与 `hud/glyphs.ts`（脚本只收集 `copy.ts`、`config.ts`、`templates.ts` 里的字符串字面量，注释不参与打包）。
 
 **资源**：主包只有字形图集，场景几何与材质全部由代码生成，未引入运行资源分包与远程模式。
 
@@ -33,7 +33,7 @@
 
 - `npm.cmd run typecheck` 通过。
 - `npm.cmd test` 55 项通过，其中 `tests/sky-village.test.cjs` 10 项：落点分级、连击计分、塔身姿态、稳定度与最弱连接点、模板平台约束与确定性、纯 Perfect 通关 classic、容错耗尽结束 endless、落地生成型平台在 Ready 前不生成下一栋、暂停冻结、首页预览与重开。
-- `npm.cmd run build:target -- sky-village`：`dist/game.bundle.js` 1,083,857 字节 / 393 模块，`dist/resources/packaged/sky-village/ui/glyphs.png` 124,953 字节。
+- 当时的微信构建产物为`dist/game.bundle.js` 1,083,857 字节 / 393 模块，`dist/resources/packaged/sky-village/ui/glyphs.png` 124,953 字节。
 - `npm.cmd run dev:web -- sky-village` 浏览器联调：首页预览塔、进入 target 模式、连续释放 4~8 栋、偏移堆叠、稳定度下降、危险提示、坍塌与结算面板均按预期出现；随机落点会触发坍塌，Perfect 时间窗内释放可稳定叠加。
 - 复现用户反馈的两类问题后修正：失败的悬挂件现在继续下落，不再停在承接面上；坍塌后塔身不会被重新同步出静止副本。浏览器内重玩两轮坍塌，场景中未再出现留在原地的重复房屋。
 - 微信开发者工具、预览与真机未验证；音效与震动未接入。

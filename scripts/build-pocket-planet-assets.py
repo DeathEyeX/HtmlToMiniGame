@@ -7,7 +7,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 
-ROOT = Path(__file__).resolve().parents[1] / "media/pocket-planet"
+ROOT = Path(__file__).resolve().parents[1] / "apps/pocket-planet/assets"
 FONTS = Path("C:/Windows/Fonts")
 
 

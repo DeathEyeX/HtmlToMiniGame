@@ -13,7 +13,7 @@ const { outputFiles: [bundle] } = buildSync({
         return createWechatGameScreen();
       }
       export async function loadPixiUIDiagnostics() {
-        return (await import("./src/game/apps/pixi-ui/hud/pixiUI")).createPixiUIDiagnostics;
+        return (await import("./apps/pixi-ui/src/hud/pixiUI")).createPixiUIDiagnostics;
       }
       export async function schedule() {
         const { SchedulerSystem } = await import("pixi.js");
