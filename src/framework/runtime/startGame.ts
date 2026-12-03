@@ -1,9 +1,11 @@
 import { Color, type PerspectiveCamera, Scene, type WebGLRenderer } from 'three';
 import type { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { WechatPlatform, type RoutedTouchEvent } from '../platform/WechatPlatform';
+import type { RoutedTouchEvent } from '../platform/WechatPlatform';
 import { createWebGL2Renderer } from '../rendering/createWebGL2Renderer';
 import { loadHud } from '../ui/loadHud';
 import type { CreateHudView, HudControlBounds } from '../ui/PixiHud';
+import { createAnimationFrameDriver, createGameLoop } from './createGameLoop';
+import { createWechatGameScreen } from './createWechatGameScreen';
 
 declare const GAME_BROWSER_CHECK: boolean;
 
@@ -48,9 +50,7 @@ export async function startGame(
   createScene: CreateScene, diagnostics: StartupDiagnostics, loadHudView?: () => Promise<CreateHudView>
 ) {
   const { tag, hudReadyMessage } = diagnostics;
-  const canvas = wx.createCanvas();
-  const platform = new WechatPlatform(canvas);
-  const element = canvas as unknown as HTMLCanvasElement;
+  const { canvas, element, platform } = createWechatGameScreen();
   const { renderer, context: gl } = createWebGL2Renderer(element);
   const defaultRenderSettings = {
     outputColorSpace: renderer.outputColorSpace,
@@ -112,8 +112,6 @@ export async function startGame(
   });
   console.log(`${tag} Renderer initialized`);
 
-  let frame: number | undefined;
-  let previousTime: number | undefined;
   let reportFirstThreeFrame = true;
   let reportFirstPixiFrame = true;
   function reportFrame(engine: string) {
@@ -121,11 +119,8 @@ export async function startGame(
     if (error !== gl.NO_ERROR) console.error(`[WebGL2] ${engine} first frame GL error`, error);
     else console.log(`[WebGL2] ${engine} first frame GL_NO_ERROR`);
   }
-  function animate(time: number) {
-    if (previousTime !== undefined) {
-      active.update(Math.min((time - previousTime) / 1000, 0.05));
-    }
-    previousTime = time;
+  const loop = createGameLoop(createAnimationFrameDriver(), (_time, delta) => {
+    if (delta !== undefined) active.update(delta);
     active.controls?.update();
     renderer.resetState();
     renderer.render(scene, active.camera);
@@ -156,17 +151,10 @@ export async function startGame(
         reportHudError('HUD render failed', error);
       }
     }
-    frame = requestAnimationFrame(animate);
-  }
-  frame = requestAnimationFrame(animate);
-  wx.onHide(() => {
-    if (frame !== undefined) cancelAnimationFrame(frame);
-    frame = undefined;
-    previousTime = undefined;
   });
-  wx.onShow(() => {
-    if (frame === undefined) frame = requestAnimationFrame(animate);
-  });
+  loop.start();
+  wx.onHide(loop.stop);
+  wx.onShow(loop.start);
 
   const { width, height, resolution } = viewport;
   try {
@@ -188,7 +176,7 @@ export async function startGame(
       scene = next;
       active = setup;
       applySceneSettings();
-      previousTime = undefined;
+      loop.resetDelta();
       fitCamera();
       return setup;
     }

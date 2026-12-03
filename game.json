@@ -1,3 +1,13 @@
 {
-  "deviceOrientation": "portrait"
+  "deviceOrientation": "portrait",
+  "subpackages": [
+    {
+      "name": "webcard",
+      "root": "dist/resources/webcard"
+    },
+    {
+      "name": "rapier3d-wasm",
+      "root": "dist/resources/physics"
+    }
+  ]
 }

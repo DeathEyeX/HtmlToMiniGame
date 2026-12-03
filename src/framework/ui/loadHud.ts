@@ -1,4 +1,5 @@
 import type { CreateHudView } from './PixiHud';
+import { installPerformanceClock } from '../platform/installPerformanceClock';
 
 export async function loadHud(
   canvas: ReturnType<typeof wx.createCanvas>,
@@ -15,22 +16,7 @@ export async function loadHud(
     });
   }
 
-  if (typeof globalThis.performance?.now !== 'function') {
-    const nativeClock = wx.getPerformance?.();
-    // WeChat's native clock is in microseconds. Pixi expects milliseconds.
-    const readMilliseconds = nativeClock ? () => nativeClock.now() / 1000 : Date.now;
-    const start = readMilliseconds();
-    let elapsed = 0;
-    Object.defineProperty(globalThis, 'performance', {
-      configurable: true,
-      value: {
-        now() {
-          elapsed = Math.max(elapsed, readMilliseconds() - start);
-          return elapsed;
-        }
-      }
-    });
-  }
+  installPerformanceClock();
 
   console.log('[PixiHUD] clock-bridge-v2', typeof globalThis.performance.now);
   // Optional renderer extensions must register before createHud initializes Pixi.

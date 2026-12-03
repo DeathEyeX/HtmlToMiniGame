@@ -2,7 +2,7 @@
 
 简体中文 · [English](README.en.md)
 
-HtmlToMiniGame 是一套将交互式 Web 原型移植到微信小游戏的 TypeScript 工程。Three.js 负责 3D 场景，PixiJS 负责 HUD，`three-platformize` 提供微信平台适配。共享运行时管理 Canvas、WebGL2 上下文、帧循环和输入分流。每个应用都可以独立在浏览器预览或构建为微信小游戏。
+HtmlToMiniGame 是一套将交互式 Web 原型移植到微信小游戏的 TypeScript 工程。Three.js 负责 3D 场景，PixiJS 负责 HUD，`three-platformize` 提供微信平台适配。共享运行时管理 Canvas、WebGL2 上下文、帧循环和输入分流。小游戏目标可独立在浏览器预览或构建为微信小游戏，保留原构建系统的网页也能登记为独立目标。
 
 ## 快速开始
 
@@ -76,6 +76,8 @@ npm run build:target -- ocean-shelter --runtime-url https://assets.example.com/o
 ```
 
 ## 开发检查与文档
+
+Folio 2025 的 TypeScript 游戏、原始素材和对照源码位于同一个 App。安装该 App 的依赖后，用 `npm run dev:web -- webcard` 联调。用 `npm run build:web -- webcard` 生成网页，用 `npm run build:target -- webcard --isolated` 生成微信开发者工具工程。 [webcard 迁移记录](docs/development/webcard.md)
 
 ```sh
 npm run typecheck

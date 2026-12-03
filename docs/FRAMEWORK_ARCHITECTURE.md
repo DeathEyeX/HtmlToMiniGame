@@ -47,9 +47,15 @@ dist/                            生成的 bundle 和选定素材
 
 `scripts/targets.json` 对每个目标指定一个入口。本地执行 `npm.cmd run build:list` 查入口，使用 `npm.cmd run build:target -- <目标名>` 构建。每目标类型检查只验证其入口的依赖和项目声明，`npm.cmd run typecheck` 执行全仓检查。产物固定由 `game.js` 加载，微信工具切换目标时重新编译。[目标与命令](ARCHITECTURE_AND_USAGE.md#1-构建目标与命令)
 
+`viteProject` 标记由 App 自己的 Vite 配置构建的网页。双平台 App 用 `webEntry` 指定网页入口，从 `entry` 指定的微信入口启动同一套业务。Vite 从 App 根加载配置和依赖，微信由框架目标清单分配主包与资源分包。 [webcard 目录与运行验证](development/webcard.md)
+
+`startGame` 装配标准 Three.js 与 Pixi 组合。已有渲染管线可复用 `createWechatGameScreen`、`createWebGL2Context` 和 `createGameLoop`，在框架提供的 Canvas 上驱动 App 自己的渲染阶段。Folio 通过这条路径保留 TSL 后处理与渲染器的时间节点。 [Folio 渲染接法](../src/game/apps/webcard/folio/Game/Rendering.ts)
+
 只有目标入口可达的代码进入 bundle。模型查看和 Draco 在需要的构建中装配。延迟 `import()` 用于推迟初始化，在单文件 IIFE 中仍属于同一产物。可按需从具体功能导入公共模块，避免全量注册产生额外依赖。[esbuild Tree Shaking](https://esbuild.github.io/api/#tree-shaking)
 
 框架采用 Rapier 3D 作为三维物理引擎。需要物理的 App 在目标配置声明 `"rapier3d": true`，并通过框架加载器初始化。微信构建为这些目标提供 WASM 分包。 [Rapier 接入和微信验收](development/framework-lab.md)
+
+物理场景在自己的 `update(delta)` 中调用 `physics.step(delta, hooks)`。一次更新可以执行零至三次固定步。每步依次处理输入与力、推进 Rapier、消费碰撞事件和执行业务规则。步进结束后同步可见对象，随后由 `startGame` 提交 Three.js 场景和 Pixi HUD。需要平滑移动的刚体可启用姿态插值。 [固定步进和渲染接法](development/webcard.md#框架落地)
 
 ## 3. 场景切换与失败恢复
 

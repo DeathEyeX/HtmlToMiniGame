@@ -3,12 +3,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const ts = require('typescript');
-const { compileTarget, readAssets } = require('../scripts/build.cjs');
+const { execFileSync } = require('node:child_process');
+const { compileTarget, readAssets, targetConfig } = require('../scripts/build.cjs');
 const targets = require('../scripts/targets.json');
 const webgl2Renderer = 'src/framework/rendering/createWebGL2Renderer.ts';
 
 test('application, common and framework imports follow the ownership boundaries', () => {
-  for (const file of fs.readdirSync('src', { recursive: true }).filter((file) => /\.[jt]s$/.test(file))) {
+  const webOutputs = Object.values(targets).filter(target => target.viteProject)
+    .flatMap(({ viteProject }) => ['node_modules', 'dist', 'resources', 'static']
+      .map(directory => path.posix.join(path.posix.relative('src', viteProject), directory)));
+  for (const file of fs.globSync(['**/*.ts', '**/*.js'], { cwd: 'src', exclude: webOutputs })) {
     const source = path.posix.join('src', file.replaceAll('\\', '/'));
     const owner = source.match(/^src\/game\/apps\/([^/]+)\//)?.[1];
     const { importedFiles } = ts.preProcessFile(fs.readFileSync(source, 'utf8'), true, true);
@@ -29,7 +33,8 @@ test('each target bundles one application and only its selected modules and pack
   ]);
   const modelTargets = new Set(['model-viewer', 'showcase-model', 'webgl2-model']);
   const atlasTargets = new Set(['showcase', 'showcase-model', 'pixi-ui', 'workbench', 'color-match']);
-  for (const [name, { entry, assets = [] }] of Object.entries(targets)) {
+  for (const [name, { entry, assets = [], viteProject }] of Object.entries(targets)) {
+    if (viteProject && entry.endsWith('.html')) continue;
     const { metafile } = compileTarget(name);
     const { entryPoint, inputs } = metafile.outputs['dist/game.bundle.js'];
     assert.equal(entryPoint, entry, name);
@@ -78,6 +83,36 @@ test('each target bundles one application and only its selected modules and pack
     assert.equal(has('src/game/common/color-match/ColorMatch.ts'), name === 'color-match' || name.startsWith('showcase'), name);
     assert.deepEqual(assets, atlasTargets.has(name) ? ['pixi-ui-probe.png'] : [], name);
   }
+});
+
+test('webcard uses separate platform entries and a shared Three instance within the native bundle', () => {
+  const { entry, webEntry, viteProject } = targetConfig('webcard');
+  assert.equal(viteProject, 'src/game/apps/webcard');
+  assert.equal(entry, `${viteProject}/main.ts`);
+  assert.equal(webEntry, `${viteProject}/sources/index.html`);
+  for (const file of [entry, webEntry, `${viteProject}/folio/Game/Game.ts`, `${viteProject}/static/vehicle/default.glb`]) {
+    assert(fs.statSync(file).isFile(), file);
+  }
+  assert.match(execFileSync(process.execPath, ['scripts/build.cjs', '--list'], { encoding: 'utf8' }),
+    /webcard\s+webgl2 \/ web \(Vite\) · src\/game\/apps\/webcard\/main.ts/u);
+  const { metafile } = compileTarget('webcard');
+  const inputs = Object.keys(metafile.inputs);
+  assert(inputs.some(file => file.startsWith('node_modules/three/')));
+  assert(!inputs.some(file => file.startsWith(`${viteProject}/node_modules/three/`)));
+  for (const file of ['Game', 'Rendering', 'Physics/PhysicsVehicle', 'World/Areas/CircuitArea']) {
+    assert(inputs.includes(`${viteProject}/folio/Game/${file}.ts`), file);
+  }
+  assert(!inputs.some(file => file.startsWith(`${viteProject}/sources/Game/`)));
+  const assets = readAssets('webcard').map(({ file }) => file);
+  assert(assets.includes('webcard/vehicle/default.glb'));
+  assert(!assets.some(file => /^webcard\/(projects|lab)\/images\//u.test(file)));
+  assert(assets.includes('webcard/ui/map/map-day.jpg'));
+  assert(assets.includes('webcard/ui/previews/home.jpg'));
+  for (const name of ['arrow', 'close', 'open']) {
+    assert(assets.includes(`webcard/ui/actions/actions-icon-${name}.png`));
+  }
+  assert(!assets.some(file => file.endsWith('.webp')));
+  assert(assets.includes('physics/rapier3d.wasm.br'));
 });
 
 test('a remote runtime source keeps only the app bootstrap resources in the package', () => {

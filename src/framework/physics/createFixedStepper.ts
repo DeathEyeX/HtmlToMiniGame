@@ -6,6 +6,7 @@ export function createFixedStepper(stepSeconds = 1 / 60, maxSubSteps = 3) {
   let pending = 0;
   const epsilon = stepSeconds * 1e-9;
   return {
+    get alpha() { return Math.min(1, pending / stepSeconds); },
     advance(deltaSeconds: number, step: (seconds: number) => void) {
       if (!Number.isFinite(deltaSeconds) || deltaSeconds <= 0) return 0;
 

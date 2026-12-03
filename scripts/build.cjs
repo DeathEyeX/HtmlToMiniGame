@@ -25,6 +25,14 @@ function targetConfig(name) {
   return { ...config };
 }
 
+function miniGameTargetConfig(name) {
+  const config = targetConfig(name);
+  if (config.viteProject && !config.webEntry) {
+    throw new Error(`目标 ${name} 为浏览器工程，请运行 npm run build:web -- ${name}。`);
+  }
+  return config;
+}
+
 function typecheck(entry) {
   const ts = require('typescript');
   const configPath = path.join(root, 'tsconfig.json');
@@ -42,7 +50,7 @@ function typecheck(entry) {
 
 function runtimeUrlFor(name, value) {
   if (value === undefined) return undefined;
-  if (!targetConfig(name).runtimeResources) throw new Error(`目标 ${name} 未声明运行时资源。`);
+  if (!miniGameTargetConfig(name).runtimeResources) throw new Error(`目标 ${name} 未声明运行时资源。`);
   const url = new URL(value);
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash
     || value.includes('?') || value.includes('#')) {
@@ -53,10 +61,21 @@ function runtimeUrlFor(name, value) {
 }
 
 function targetBuildOptions(name, runtimeUrl) {
-  const { entry, rapier3d } = targetConfig(name);
+  const { entry, rapier3d, webEntry } = miniGameTargetConfig(name);
   const options = entryBuildOptions(entry, runtimeUrlFor(name, runtimeUrl));
+  // 双入口 App 的 Vite 依赖独立安装。小游戏中的 GLTFLoader 和场景须使用同一个 Three 实例。
+  if (webEntry) {
+    options.alias = { three: 'three' };
+    options.loader = { '.html': 'text' };
+    options.inject.push(path.join(root, 'src/framework/platform/miniGameDOMRect.ts'));
+    options.inject.push(path.join(root, 'src/framework/platform/miniGameIntl.ts'));
+    options.inject.push(path.join(root, 'src/framework/rendering/miniGameTextureSources.ts'));
+    options.define.Intl = 'miniGameIntl';
+    // Folio 的游戏开关与浏览器 Vite 共用源码。
+    options.define['import.meta.env'] = JSON.stringify({});
+  }
   // wasm-bindgen 默认由 bundler 导入 WASM。选用 Rapier 的目标改由两端各自实例化，再注入导出。
-  if (rapier3d) options.loader = { '.wasm': 'empty' };
+  if (rapier3d) options.loader = { ...options.loader, '.wasm': 'empty' };
   return options;
 }
 
@@ -70,8 +89,12 @@ function entryBuildOptions(entry, url) {
     format: 'iife',
     target: 'es2019',
     external: ['fs', 'path'],
-    // r187 的 WebGL 资源追踪依赖两个全局构造器。注入仅作用于当前 bundle。
-    inject: [path.join(root, 'src/framework/rendering/threeWebGLReferences.js')],
+    // 在依赖求值前提供兼容实现，注入仅作用于当前 bundle。
+    inject: [
+      path.join(root, 'src/framework/rendering/threeWebGLReferences.js'),
+      path.join(root, 'src/framework/platform/miniGameTextDecoder.ts'),
+      path.join(root, 'src/framework/platform/miniGameBase64.js')
+    ],
     define: {
       ...platformDefines,
       WeakRef: 'threeWebGLWeakRef',
@@ -89,17 +112,25 @@ function compileTarget(name, runtimeUrl) {
   return buildSync({ ...targetBuildOptions(name, runtimeUrl), outfile: 'dist/game.bundle.js' });
 }
 
-function assetPath(file) {
+function assetPath(file, directory = path.join(root, 'media')) {
   const segments = file.split('/');
   if (path.isAbsolute(file) || file.includes('\\') || file.includes(':')
     || segments.some((part) => !part || part === '.' || part === '..')) {
-    throw new Error(`无效素材路径 ${file}。素材路径应相对于 media/。`);
+    throw new Error(`无效素材相对路径 ${file}。`);
   }
-  return path.join(root, 'media', file);
+  return path.join(directory, file);
 }
 
-function readAssetDirectory(directory, prefix) {
-  const source = assetPath(directory);
+function readAssetDirectory(directory, prefix, entry, selected) {
+  const source = directory.startsWith('./')
+    ? assetPath(directory.slice(2), path.dirname(path.resolve(root, entry)))
+    : assetPath(directory);
+  // 同一个 App 可以给 Web 保留全量 static，微信包只跟随明确声明的资源。
+  if (selected) return selected.map(file => {
+    const sourceFile = assetPath(file, source);
+    if (!fs.lstatSync(sourceFile).isFile()) throw new Error(`素材 ${file} 必须是常规文件。`);
+    return { file: `${prefix}/${file}`, source: sourceFile };
+  });
   const entries = fs.readdirSync(source, { recursive: true, withFileTypes: true });
   if (entries.some(entry => !entry.isFile() && !entry.isDirectory())) {
     throw new Error(`素材目录 ${directory} 仅支持常规文件和目录。`);
@@ -112,11 +143,12 @@ function readAssetDirectory(directory, prefix) {
 }
 
 function listTargetAssets(name, runtimeUrl) {
-  const { assets = [], packagedResources, runtimeResources, rapier3d } = targetConfig(name);
+  const { entry, assets = [], packagedResources, runtimeResources, runtimeFiles, runtimeVariants, rapier3d } = miniGameTargetConfig(name);
   return [
     ...assets.map(file => ({ file, source: assetPath(file) })),
-    ...(packagedResources ? readAssetDirectory(packagedResources, `packaged/${name}`) : []),
-    ...(runtimeResources && !runtimeUrl ? readAssetDirectory(runtimeResources, name) : []),
+    ...(packagedResources ? readAssetDirectory(packagedResources, `packaged/${name}`, entry) : []),
+    ...(runtimeResources && !runtimeUrl ? readAssetDirectory(runtimeResources, name, entry, runtimeFiles) : []),
+    ...(runtimeVariants && !runtimeUrl ? readAssetDirectory(runtimeVariants, name, entry) : []),
     ...(rapier3d ? [
       {
         file: 'physics/rapier3d.wasm',
@@ -155,7 +187,7 @@ function packageConfig(original, selected) {
 }
 
 function targetOutputs(name, bundle, assets, runtimeUrl) {
-  const { runtimeResources, rapier3d } = targetConfig(name);
+  const { runtimeResources, rapier3d } = miniGameTargetConfig(name);
   const subpackages = runtimeResources && !runtimeUrl
     ? [{ name, root: `dist/resources/${name}` }]
     : [];
@@ -232,11 +264,12 @@ if (require.main === module) {
     }
     if (values.list) {
       for (const name of Object.keys(targets)) {
-        const { entry } = targetConfig(name);
-        console.log(`${name.padEnd(16)} ${renderer} · ${entry}`);
+        const { entry, viteProject, webEntry } = targetConfig(name);
+        const platform = webEntry ? 'webgl2 / web (Vite)' : viteProject ? 'web (Vite)' : renderer;
+        console.log(`${name.padEnd(16)} ${platform} · ${entry}${webEntry ? ` · ${webEntry}` : ''}`);
       }
     } else {
-      const { entry } = targetConfig(name);
+      const { entry } = miniGameTargetConfig(name);
       const runtimeUrl = runtimeUrlFor(name, values['runtime-url']);
       const assets = readAssets(name, runtimeUrl);
       typecheck(entry);

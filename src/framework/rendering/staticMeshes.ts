@@ -1,4 +1,4 @@
-import { type BufferGeometry, InstancedMesh, type Material, type Matrix4, Mesh } from 'three';
+import { type BufferGeometry, type Color, InstancedMesh, type Material, type Matrix4, Mesh } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 interface StaticMeshPart {
@@ -23,9 +23,14 @@ export function createMergedStaticMesh(parts: readonly StaticMeshPart[], materia
   }
 }
 
-export function createStaticInstances(geometry: BufferGeometry, material: Material, matrices: readonly Matrix4[]) {
+export function createStaticInstances(
+  geometry: BufferGeometry, material: Material, matrices: readonly Matrix4[], colors?: readonly Color[]
+) {
+  if (colors && colors.length !== matrices.length) throw new RangeError('Each instance needs one color');
   const mesh = new InstancedMesh(geometry, material, matrices.length);
   matrices.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
+  // 颜色与材质底色相乘。同材质的不同配色可以留在同一空间批次内。
+  colors?.forEach((color, index) => mesh.setColorAt(index, color));
   mesh.instanceMatrix.needsUpdate = true;
   mesh.computeBoundingBox();
   mesh.computeBoundingSphere();

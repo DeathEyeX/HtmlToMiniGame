@@ -1,6 +1,8 @@
+import { createWechatTextureImage } from '../rendering/miniGameTextureSources';
+
 export function loadPackagedImage(path: string) {
   return new Promise<ReturnType<typeof wx.createImage>>((resolve, reject) => {
-    const image = wx.createImage();
+    const image = createWechatTextureImage();
     const timer = setTimeout(() => finish(new Error(`Image load timed out: ${path}`)), 8_000);
 
     function finish(error?: Error) {

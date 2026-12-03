@@ -1,7 +1,9 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const { parseArgs } = require('node:util');
 const esbuild = require('esbuild');
-const { listTargetAssets, targetBuildOptions } = require('./build.cjs');
+const { listTargetAssets, targetBuildOptions, targetConfig } = require('./build.cjs');
+const { loadViteProject } = require('./vite-web.cjs');
 
 function webBuildOptions(name, { browserCheck = false, release = false, liveReload = !release } = {}) {
   const options = targetBuildOptions(name);
@@ -62,7 +64,21 @@ function webBuildOptions(name, { browserCheck = false, release = false, liveRelo
   };
 }
 
-async function serveWebPreview(name, { watch = true, browserCheck = false } = {}) {
+async function serveWebPreview(name, { watch = true, browserCheck = false, wechat = browserCheck } = {}) {
+  const config = targetConfig(name);
+  if (config.viteProject && !wechat) {
+    const { vite, options } = await loadViteProject(config);
+    const server = await vite.createServer({
+      ...options, server: { host: '127.0.0.1', open: false, watch: watch ? undefined : null }
+    });
+    try {
+      await server.listen();
+      return { url: server.resolvedUrls.local[0], close: () => server.close() };
+    } catch (error) {
+      await server.close();
+      throw error;
+    }
+  }
   const context = await esbuild.context(webBuildOptions(name, { browserCheck, liveReload: watch }));
   try {
     if (watch) await context.watch();
@@ -76,17 +92,20 @@ async function serveWebPreview(name, { watch = true, browserCheck = false } = {}
 }
 
 if (require.main === module) {
-  const [name, ...extra] = process.argv.slice(2);
-  if (!name || extra.length) {
-    console.error('用法 npm run dev:web -- <目标名>。运行 npm run build:list 查看可用目标。');
-    process.exitCode = 1;
-  } else {
-    serveWebPreview(name).then(({ url }) => {
+  try {
+    const { values, positionals: [name, ...extra] } = parseArgs({
+      allowPositionals: true, options: { wechat: { type: 'boolean' } }
+    });
+    if (!name || extra.length) throw new Error('用法 npm run dev:web -- <目标名> [--wechat]。');
+    serveWebPreview(name, { wechat: values.wechat }).then(({ url }) => {
       console.log(`${name} · ${url} (Ctrl+C 停止)`);
     }).catch(error => {
       console.error(error.message);
       process.exitCode = 1;
     });
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
   }
 }
 

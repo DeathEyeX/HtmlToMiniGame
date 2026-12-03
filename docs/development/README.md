@@ -6,6 +6,7 @@
 
 | 查找内容 | 记录 |
 | --- | --- |
+| 框架报表、路线计划、阶段验收、测试项目截图 | [HtmlToMiniGame 框架研发报表](../framework-report/index.html) · 2026-12-03 快照 |
 | `mistport`、雾港轶闻、2D/3D 混合、守夜人、满条行动制、单人切片 | [雾港轶闻守夜人](mistport.md) |
 | `ocean-shelter`、独立入口、船体剖面、舱室、HUD | [海上避难所](ocean-shelter.md) |
 | `drift-era`、像素风海上庇护所、多层通行、联络任务 | [漂流纪元](drift-era.md) |
@@ -23,6 +24,7 @@
 | `framework-lab`、多米诺、Rapier 3D、`WXWebAssembly`、固定步长、静态合批、实例化、`detached ArrayBuffer` | [多米诺实验台](framework-lab.md) · [微信 WASM 扩容故障](framework-lab.md#微信-wasm-扩容故障) |
 | `render-template-lab`、河湾观测站、树叶、草地、水面、风、HDR、世界文字、GLB、本地代码模板、App 子目录 | [渲染样板台](render-template-lab.md) · [上游系统适配](render-template-lab.md#上游系统的框架适配) · [本地代码模板与 App 目录](render-template-lab.md#本地代码模板与-app-目录) |
 | `folio-2025`、Bruno Simon、Rapier 选型、场景生成、按需复用 | [开发经验目录](reuse.md) · [物理选型](framework-lab.md#物理引擎选型) |
+| `webcard`、Folio 2025 原工程、Vite、微信适配、WASM 首帧、移动控制 | [原工程迁移与故障记录](webcard.md) · [微信迁移复用要点](reuse.md#将成熟-web-游戏接入微信小游戏) |
 | `startGame`、`touchcancel`、OrbitControls、阴影、渲染钩子、触摸回调缺少 `type` | [共享场景运行时](framework.md#共享场景运行时) · [触摸事件类型兼容](framework.md#触摸事件类型兼容) |
 | Three.js r187、`three-platformize`、WebGL2、`WeakRef`、外部 GLB 缓冲区 | [Three.js r187 升级](framework.md#threejs-r187-升级) |
 | `packagedResources`、`runtimeResources`、`--runtime-url`、GLB 外部贴图 | [主包与运行时资源](framework.md#主包与运行时资源) |

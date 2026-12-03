@@ -3,7 +3,14 @@ import { loadPackagedImage } from './loadPackagedImage';
 export type ResourceSource =
   | { kind: 'package'; root: string }
   | { kind: 'subpackage'; name: string; root: string }
+  | { kind: 'web'; baseUrl: string }
   | { kind: 'remote'; baseUrl: string };
+
+type WebSource = Extract<ResourceSource, { kind: 'web' }>;
+interface ResourceReader<Image> {
+  loadImage(file: string): Promise<Image>;
+  readBinary(file: string): Promise<ArrayBuffer>;
+}
 
 const mountedSubpackages = new Map<string, Promise<void>>();
 const maxDownloads = 4;
@@ -44,8 +51,10 @@ function readBinaryFile(path: string) {
   });
 }
 
+export function createResourceLoader(source: WebSource): ResourceReader<HTMLImageElement>;
+export function createResourceLoader(source: Exclude<ResourceSource, WebSource>): ResourceReader<WechatMinigame.Image>;
 export function createResourceLoader(source: ResourceSource) {
-  const base = (source.kind === 'remote' ? source.baseUrl : source.root).replace(/\/+$/, '') + '/';
+  const base = ('baseUrl' in source ? source.baseUrl : source.root).replace(/\/+$/, '') + '/';
   const downloads = new Map<string, Promise<string>>();
   const queue: (() => void)[] = [];
   let activeDownloads = 0;
@@ -90,6 +99,22 @@ export function createResourceLoader(source: ResourceSource) {
     }
     if (source.kind === 'subpackage') await mountResourceSubpackage(source.name);
     return read(base + file);
+  }
+
+  if (source.kind === 'web') {
+    return {
+      loadImage: (file: string) => load(file, path => new Promise<HTMLImageElement>((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error(`Cannot load resource image ${path}`));
+        image.src = path;
+      })),
+      readBinary: (file: string) => load(file, async path => {
+        const response = await fetch(path);
+        if (!response.ok) throw new Error(`Cannot read resource ${path}: HTTP ${response.status}`);
+        return response.arrayBuffer();
+      })
+    };
   }
 
   return {

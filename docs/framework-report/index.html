@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="HtmlToMiniGame 微信小游戏迁移框架的设计依据、演进路线、实践案例、阶段验收和运行截图。">
+  <title>HtmlToMiniGame · 框架研发报表</title>
+  <link rel="stylesheet" href="report.css">
+  <script src="report.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="wordmark" href="#top"><span class="mark" aria-hidden="true">H</span> HtmlToMiniGame</a>
+      <nav aria-label="报告目录">
+        <a href="#theory">理论支撑</a>
+        <a href="#roadmap">路线计划</a>
+        <a href="#practice">实践过程</a>
+        <a href="#summary">阶段总结</a>
+        <a href="#projects">测试项目</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero" id="top" aria-labelledby="report-title">
+      <div class="shell hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">研发阶段报表 <span></span> <time datetime="2026-12-03">2026.12.03</time></p>
+          <h1 id="report-title">Web 原型到<br>微信小游戏</h1>
+          <p class="hero-intro">HtmlToMiniGame 将 TypeScript 业务、Three.js 场景与 PixiJS HUD 接入微信小游戏宿主。在浏览器联调同一套业务，再按目标构建微信包。</p>
+          <div class="hero-actions">
+            <a class="button primary" href="#projects">查看测试项目</a>
+            <a class="button secondary" href="#summary">查看验收摘要</a>
+          </div>
+          <dl class="metrics">
+            <div><dt>登记构建目标</dt><dd>25</dd></div>
+            <div><dt>本次自动用例通过</dt><dd>118<span> / 120</span></dd></div>
+            <div><dt>统一渲染基线</dt><dd>WebGL2</dd></div>
+          </dl>
+        </div>
+        <figure class="hero-image">
+          <img src="screenshots/mad-water-haven.webp" width="960" height="540" alt="海上庇护所夜景，灯光照亮水面的木质浮台和多层住宅" decoding="async">
+          <figcaption><strong>海上庇护所 · 夜景</strong><span>mad-water-haven / 浏览器联调</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section shell" id="theory">
+      <div class="section-heading"><p class="eyebrow">架构与设计依据</p><h2>理论支撑</h2><p>框架统一管理平台边界和资源生命周期。各 App 负责场景、HUD 与玩法，可按需要使用公共业务和渲染模板。</p></div>
+      <ol class="pipeline" aria-label="标准应用的运行流程">
+        <li><strong>App 入口</strong><code>startGame</code></li>
+        <li><strong>微信或浏览器宿主</strong><span>Canvas · 输入 · 时钟</span></li>
+        <li><strong>共享 WebGL2 帧循环</strong><span>更新场景 → Three 绘制 → Pixi HUD</span></li>
+        <li><strong>场景退出</strong><span>取消加载 · 释放资源</span></li>
+      </ol>
+      <div class="theory-grid">
+        <article><h3>分层与依赖方向</h3><p>独立 App 依赖 <code>framework</code>、<code>common</code> 和 <code>templates</code>。独立入口限定构建的依赖范围，<code>targets.json</code> 声明入口及素材。esbuild 对可分析的导入执行 tree shaking。</p><a class="source" href="../FRAMEWORK_ARCHITECTURE.md">框架架构</a> · <a class="source" href="https://esbuild.github.io/api/#tree-shaking">esbuild 文档</a></article>
+        <article><h3>单画布多阶段渲染</h3><p>Three.js r187 和 PixiJS 8 共用 Canvas 与 WebGL2 上下文。帧循环先绘制 3D，再叠加不清屏的 HUD。切换渲染器时重置各自缓存的 GL 状态，触摸按下时分配整段手势。</p><a class="source" href="https://threejs.org/docs/pages/WebGLRenderer.html">Three.js 渲染器</a> · <a class="source" href="https://pixijs.download/v8.23.0/docs/rendering.WebGLRenderer.html">PixiJS 渲染器</a></article>
+        <article><h3>分层供给与按需构建</h3><p>首屏图集等资源随主包提供。GLB、贴图和环境资源可由分包挂载。支持远程模式的 App 可从配置的 URL 读取同一套目录。场景在退出时取消加载并清理迟到结果。</p><a class="source" href="../AGENT_WORKFLOW.md">工作流与资源声明</a> · <a class="source" href="../../src/framework/assets/createResourceLoader.ts">共享加载器</a></article>
+        <article><h3>固定步长与绘制批处理</h3><p>物理按 1/60 秒固定推进，每帧最多追赶三步，绘制前同步姿态，按需插值。静态合批和实例化减少重复绘制提交，效果通过相同场景的绘制调用对照测量。</p><a class="source" href="../development/framework-lab.md">多米诺选型与实验</a> · <a class="source" href="https://rapier.rs/javascript3d/classes/IntegrationParameters.html">Rapier 步长接口</a></article>
+      </div>
+    </section>
+
+    <section class="section tinted" id="roadmap">
+      <div class="shell">
+        <div class="section-heading"><p class="eyebrow">演进与验收计划</p><h2>路线计划</h2><p>依据 Git 历史和开发归档回溯里程碑，按宿主兼容、互动稳定性与发布准备安排后续验收。</p></div>
+        <div class="roadmap">
+          <ol class="timeline">
+            <li><span class="period">11.20–11.23</span><div><h3>搭建运行底座</h3><p>跑通共享 Canvas、Three 与 Pixi、GLB／Draco 和触摸分流，形成独立目标与 Showcase 集成入口。</p><small>提交 <code>e709c0f</code> · <code>8317117</code></small></div></li>
+            <li><span class="period">11.24–11.26</span><div><h3>固化业务接入</h3><p>以海上避难所、原型迁移和堆叠玩法验证单 App 联调、素材声明、HUD 与迁移工具。</p><small>提交 <code>921f803</code> · <code>7454ff4</code> · <code>b177dba</code></small></div></li>
+            <li><span class="period">11.30–12.01</span><div><h3>升级渲染并提炼模板</h3><p>迁移到官方 Three.js r187 和统一 WebGL2 路径，接入粒子、Rapier 3D 及渲染模板。</p><small>提交 <code>dfe6da7</code> · <code>a4631f7</code> · <code>7016171</code></small></div></li>
+            <li><span class="period">12.01–12.03</span><div><h3>验证成熟 Web 项目迁移</h3><p>Folio 2025 走独立双入口。在 Edge 的微信宿主模拟中验证了 WASM 首帧、触摸入场与驾驶、纹理、阴影和菜单地图。</p><small><a class="source" href="../development/webcard.md">工作区迁移记录</a></small></div></li>
+          </ol>
+          <aside class="next">
+            <h3>下一轮验收</h3>
+            <ol>
+              <li><strong>补齐设备与性能证据</strong><p>在 iOS 和 Android 复跑粒子、Rapier 与轻量档，记录基础库、首屏时长、帧时与前后台恢复。</p></li>
+              <li><strong>复核发布配置</strong><p>用微信包分析记录实际主包与分包体积。配置正式 AppID 和 HTTPS 下载域名后，核对冷下载与热缓存。</p></li>
+            </ol>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="section shell" id="practice">
+      <div class="section-heading"><p class="eyebrow">从复现到交接</p><h2>实践过程</h2><p>先记录原型的首屏和操作，再通过独立入口接入。把兼容问题缩小到可复现的宿主条件，最后用自动回归和目标产物验证。</p></div>
+      <div class="workflow">
+        <article><h3>确认入口</h3><p>在仓库清单登记独立目标。已有 HTML 原型可先用 <code>migrate:html</code> 识别脚本和资源引用。</p></article>
+        <article><h3>接入框架</h3><p>标准 App 走 <code>startGame</code>。已有渲染管线可复用微信屏幕与帧循环，并保留自己的渲染阶段。</p></article>
+        <article><h3>复现与联调</h3><p>运行 <code>dev:web</code> 检查首屏、拖动、触摸和失败恢复，使用 <code>test:browser</code> 保存首帧及 HUD 检查结果。</p></article>
+        <article><h3>构建和交接</h3><p>全仓类型检查、运行回归并构建独立微信包。由开发者按同一操作路径补微信工具及真机记录。</p></article>
+      </div>
+      <figure class="practice-feature">
+        <a href="screenshots/ocean-galley.webp" data-shot aria-label="查看海上避难所厨房截图"><img src="screenshots/ocean-galley.webp" width="960" height="540" alt="海上避难所厨房舱室与底部操作 HUD" loading="lazy" decoding="async"></a>
+        <figcaption>
+          <p class="eyebrow">业务接入案例</p>
+          <h3>海上避难所的舱室走查</h3>
+          <p>从船体总览进入厨房，再返回总览。用同一路径核对镜头、HUD、舱室 GLB 与纹理读取。支持分包和远程资源的版本还要对照各自的构建清单。</p>
+          <a class="source" href="../development/ocean-shelter.md">海上避难所开发记录</a>
+          <details class="evidence"><summary>截图来源</summary><code>.build/ocean-shelter-ab/results/integrated/final/desktop-galley.png</code></details>
+        </figcaption>
+      </figure>
+      <div class="practice-notes">
+        <article><h3>Rapier 扩容故障</h3><p>微信工具创建碰撞体时出现 <code>detached ArrayBuffer</code>。用随包 WASM 触发内存扩容复现故障，适配层按当前缓冲区的身份和长度刷新 DataView，回归验证扩容后仍能创建碰撞体。</p><a class="source" href="../development/framework-lab.md">WASM 扩容记录</a></article>
+        <article><h3>Folio 互动点卡住</h3><p>原网页依靠 CSS 过渡完成面板切换。微信逻辑 DOM 缺少 <code>transitionend</code>，输入被不可见面板接管。宿主补齐开关事件并在 Canvas 绘制菜单和地图，Edge 模拟回归覆盖打开、关闭及地图传送。</p><a class="source" href="../development/webcard.md">微信迁移与宿主差异</a></article>
+      </div>
+    </section>
+
+    <section class="section summary-section" id="summary">
+      <div class="shell">
+        <div class="section-heading"><p class="eyebrow">2026.12.03 · 验收快照</p><h2>阶段性总结</h2><p>独立目标、Web 联调和微信构建已形成可重复的流程。最新发布结论仍取决于目标设备复验。</p></div>
+        <div class="summary-grid">
+          <div class="checks">
+            <article><span class="tag passed">本次通过</span><h3>类型检查与自动回归</h3><p><code>npm.cmd run typecheck</code> 通过。<code>npm.cmd test</code> 共 120 项，118 通过、0 失败、2 项既有 Mistport 用例跳过。</p></article>
+            <article><span class="tag passed">本次通过</span><h3>多米诺微信隔离构建</h3><p><code>npm.cmd run build:target -- framework-lab --isolated</code> 通过。主 bundle 1,315,121 字节，Rapier WASM 压缩文件 995,540 字节。</p></article>
+            <article><span class="tag recorded">归档反馈</span><h3>微信开发者工具</h3><p>12 月 1 日开发者确认多米诺实验台扩容修复后可在工具内运行。</p></article>
+            <article><span class="tag pending">待复验</span><h3>真机性能</h3><p>粒子、Rapier 与渲染样板的设备帧时仍待实测。</p></article>
+          </div>
+          <figure class="chart">
+            <figcaption><h3>多米诺底座绘制调用</h3><p>同轨道、同镜头，390 × 844 桌面 Edge 浏览器模拟。关闭碰撞线框。</p></figcaption>
+            <p class="legend"><span>逐件绘制</span><span>静态合批／实例化</span></p>
+            <div class="chart-row"><h4>直线</h4><div class="bar before" style="--size:38.613861386138616%"><span>78</span></div><div class="bar after" style="--size:11.386138613861387%"><span>23</span></div></div>
+            <div class="chart-row"><h4>弯道</h4><div class="bar before" style="--size:70.29702970297029%"><span>142</span></div><div class="bar after" style="--size:19.306930693069308%"><span>39</span></div></div>
+            <div class="chart-row"><h4>双轨</h4><div class="bar before" style="--size:100%"><span>202</span></div><div class="bar after" style="--size:26.732673267326735%"><span>54</span></div></div>
+            <p class="chart-note">统计来自 Three.js <code>renderer.info</code>，衡量绘制提交数量。<a class="source" href="../development/framework-lab.md">测试条件与原始记录</a></p>
+          </figure>
+        </div>
+        <p class="summary-note">当前工作区根目录微信产物为 <code>webcard</code> 默认分包，含 <code>rapier3d-wasm</code>。多米诺复核产物位于 <code>.build/releases/framework-lab/wechat/</code>。</p>
+      </div>
+    </section>
+
+    <section class="section shell" id="projects">
+      <div class="section-heading"><p class="eyebrow">测试项目图库</p><h2>项目简介与截图</h2><p>覆盖 <code>scripts/targets.json</code> 登记的 25 个目标。截图取自浏览器联调和微信宿主模拟。点图可查看完整画面，卡片可展开原始截图路径。</p></div>
+      <div class="filterbar" hidden>
+        <div class="filters" role="group" aria-label="按类型筛选项目">
+          <button type="button" data-filter="all" aria-pressed="true">全部</button>
+          <button type="button" data-filter="base" aria-pressed="false">基础验证</button>
+          <button type="button" data-filter="scene" aria-pressed="false">场景与玩法</button>
+          <button type="button" data-filter="lab" aria-pressed="false">专项实验</button>
+          <button type="button" data-filter="migration" aria-pressed="false">原型迁移</button>
+        </div>
+        <output id="project-count" aria-live="polite">25 个项目</output>
+      </div>
+      <div class="cases">
+        <article class="case" data-case="render-template-lab" data-category="lab">
+          <a class="case-image " href="screenshots/render-template-lab.webp" data-shot aria-label="查看渲染样板台截图"><img src="screenshots/render-template-lab.webp" width="960" height="540" alt="渲染样板台的实际运行画面" loading="lazy" decoding="async"></a>
+          <div class="case-body">
+            <p class="case-meta"><span>专项实验</span><code>render-template-lab</code></p>
+            <h3>渲染样板台</h3>
+            <p>河湾观测站把植被风场、岸线水面、世界文字和日夜照明装在同一场景，支持标准与轻量两档。</p>
+            <p class="capture">浏览器联调 · 暮色标准档</p>
+            <details class="evidence"><summary>截图来源</summary><code>.build/browser-check/render-template-lab-No9pOA/desktop.png</code></details>
+            <a class="source" href="../development/render-template-lab.md">查阅项目记录</a>
+          </div>
+        </article>
+        <article class="case" data-case="framework-lab" data-category="lab">
+          <a class="case-image " href="screenshots/framework-lab.webp" data-shot aria-label="查看多米诺实验台截图"><img src="screenshots/framework-lab.webp" width="960" height="540" alt="多米诺实验台的实际运行画面" loading="lazy" decoding="async"></a>
+          <div class="case-body">
+            <p class="case-meta"><span>专项实验</span><code>framework-lab</code></p>
+            <h3>多米诺实验台</h3>
+            <p>用三条轨道检验 Rapier 固定步进、刚体姿态同步及调试线框，逐件、合批、实例化共用摆放数据。</p>
+            <p class="capture">浏览器联调 · 直线轨道</p>
+            <details class="evidence"><summary>截图来源</summary><code>.build/browser-check/framework-lab-dR4FYQ/desktop.png</code></details>
+            <a class="source" href="../development/framework-lab.md">查阅项目记录</a>
+          </div>
+        </article>
+        <article class="case" data-case="webcard" data-category="migration">
+          <a class="case-image portrait" href="screenshots/webcard.webp" data-shot aria-label="查看Folio 2025 迁移截图"><img src="screenshots/webcard.webp" width="390" height="620" alt="Folio 2025 迁移的实际运行画面" loading="lazy" decoding="async"></a>
+          <div class="case-body">
+            <p class="case-meta"><span>原型迁移</span><code>webcard</code></p>
+            <h3>Folio 2025 迁移</h3>
+            <p>保留 Vite 网页入口与原版驾车交互，微信入口复用宿主 Canvas、资源和时钟适配。原作出自 Bruno Simon。</p>
+            <p class="capture">Edge 微信宿主模拟 · 车辆场景</p>
+            <details class="evidence"><summary>截图来源</summary><code>.build/webcard-wechat-driving.png</code></details>
+            <a class="source" href="../development/webcard.md">查阅项目记录</a>
+          </div>
+        </article>
+        <article class="case" data-case="quark-test" data-category="lab">
+          <a class="case-image " href="screenshots/quark-test.webp" data-shot aria-label="查看粒子实验室截图"><img src="screenshots/quark-test.webp" width="960" height="540" alt="粒子实验室的实际运行画面" loading="lazy" decoding="async"></a>
+          <div class="case-body">
+            <p class="case-meta"><span>专项实验</span><code>quark-test</code></p>
+            <h3>粒子实验室</h3>
+            <p>在同一实验台切换火焰、拖尾、软粒子和合批等九类案例，HUD 显示活跃粒子和绘制计数。</p>
+            <p class="capture">浏览器联调 · 合批案例</p>
+            <details class="evidence"><summary>截图来源</summary><code>.build/quark-acceptance/desktop-stress.png</code></details>
+            <a class="source" href="../development/quark-test.md">查阅项目记录</a>
+          </div>
+        </article>
+        <article class="case" data-case="ocean-shelter" data-category="scene">
+          <a class="case-image portrait" href="screenshots/ocean-shelter.webp" data-shot aria-label="查看海上避难所截图"><img src="screenshots/ocean-shelter.webp" width="780" height="1688" alt="海上避难所的实际运行画面" loading="lazy" decoding="async"></a>
+          <div class="case-body">
+            <p class="case-meta"><span>场景与玩法</span><code>ocean-shelter</code></p>
+            <h3>海上避难所</h3>
+            <p>从船体剖面进入各舱室与温室移栽工作台，检验共享 HUD、GLB 与运行资源加载。</p>
+            <p class="capture">浏览器首帧 · 船体总览</p>
+            <details class="evidence"><summary>截图来源</summary><code>.build/browser-check/ocean-shelter-T8HuEb/phone.png</code></details>
+            <a class="source" href="../development/ocean-shelter.md">查阅项目记录</a>
+          </div>
+        </article>
+        <article class="case" data-case="nohara-house" data-category="scene">
+          <a class="case-image portrait" href="screenshots/nohara-house.webp" data-shot aria-label="查看野原家的小屋截图"><img src="screenshots/nohara-house.webp" width="780" height="1688" alt="野原家的小屋的实际运行画面" loading="lazy" decoding="async"></a>
+          <div class="case-body">
+            <p class="case-meta"><span>场景与玩法</span><code>nohara-house</code></p>
+            <h3>野原家的小屋</h3>
+            <p>通过房间按钮和拖动镜头查看卡通住宅，测试视角约束、中文图集与 HUD 触摸区域。</p>
+            <p class="capture">浏览器首帧 · 房屋总览</p>
+            <details class="evidence"><summary>截图来源</summary><code>.build/browser-check/nohara-house-SxIYdg/phone.png</code></details>
+            <a class="source" href="../development/nohara-house.md">查阅项目记录</a>
+          </div>
+        </article>
+        <article class="case" data-case="mad-water-haven" data-category="scene">
+          <a class="case-image " href="screenshots/mad-water-haven.webp" data-shot aria-label="查看海上庇护所截图"><img src="screenshots/mad-water-haven.webp" width="960" height="540" alt="海上庇护所的实际运行画面" loading="lazy" decoding="async"></a>
+          <div class="case-body">
+            <p class="case-meta"><span>场景与玩法</span><code>mad-water-haven</code></p>
+            <h3>海上庇护所</h3>
+            <p>住宅、水下空间、日夜和区域聚焦组合成多视角场景，验证夜景灯光与水下观察。</p>
+            <p class="capture">浏览器联调 · 夜景</p>
+            <details class="evidence"><summary>截图来源</summary><code>.build/mad-water-night/desktop-night.png</code></details>
+            <a class="source" href="../development/mad-water-haven.md">查阅项目记录</a>
+          </div>
+        </article>
+        <article class="case" data-case="pocket-planet" data-category="scene">
+          <a class="case-image " href="screenshots/pocket-planet.webp" data-shot aria-label="查看微缩星城截图"><img src="screenshots/pocket-planet.webp" width="960" height="540" alt="微缩星城的实际运行画面" loading="lazy" decoding="async"></a>
+          <div class="case-body">
+            <p class="case-meta"><span>场景与玩法</span><code>pocket-planet</code></p>
+            <h3>微缩星城</h3>
+            <p>在球面生成城市、道路和跨湾桥，检验球面空间布局、地平线与远近读图。</p>
+            <p class="capture">浏览器首帧 · 星球总览</p>
+            <details class="evidence"><summary>截图来源</summary><code>.build/browser-check/pocket-planet-dchtD8/desktop.png</code></details>
+            <a class="source" href="../development/pocket-planet.md">查阅项目记录</a>
+          </div>
+        </article>
+        <article class="case" data-case="comic-town" data-category="scene">
+          <a class="case-image " href="screenshots/comic-town.webp" data-shot aria-label="查看Palm Junction截图"><img src="screenshots/comic-town.webp" width="960" height="540" alt="Palm Junction的实际运行画面" loading="lazy" decoding="async"></a>
+          <div class="case-body">
+            <p class="case-meta"><span>场景与玩法</span><code>comic-town</code></p>
+            <h3>Palm Junction</h3>
+            <p>以美漫小镇比较角落、街区和地区等范围与复杂度，观察模型密度、构图和绘制开销。</p>
+            <p class="capture">浏览器首帧 · 街角视图</p>
+            <details class="evidence"><summary>截图来源</summary><code>.build/browser-check/comic-town-4fmcOj/desktop.png</code></details>
+            <a class="source" href="../development/comic-town.md">查阅项目记录</a>
+          </div>
+        </article>
+        <article class="case" data-case="cloud-village" data-category="scene">
+          <a class="case-image portrait" href="screenshots/cloud-village.webp" data-shot aria-label="查看云端筑村重建版截图"><img src="screenshots/cloud-village.webp" width="780" height="1688" alt="云端筑村重建版的实际运行画面" loading="lazy" decoding="async"></a>
+          <div class="case-body">
+            <p class="case-meta"><span>场景与玩法</span><code>cloud-village</code></p>
+            <h3>云端筑村重建版</h3>
+            <p>用摆动预判、落点、支撑区与稳定度判定堆叠，覆盖六阶进化和坍塌条件。</p>
+            <p class="capture">浏览器首帧 · 开始建造</p>
+            <details class="evidence"><summary>截图来源</summary><code>.build/browser-check/cloud-village-tzJsG3/phone.png</code></details>
+            <a class="source" href="../development/cloud-village.md">查阅项目记录</a>
+          </div>
+        </article>
+        <article class="case" data-case="war-outpost" data-category="migration">
+          <a class="case-image portrait" href="screenshots/war-outpost.webp" data-shot aria-label="查看前线前哨站截图"><img src="screenshots/war-outpost.webp" width="780" height="1688" alt="前线前哨站的实际运行画面" loading="lazy" decoding="async"></a>
+          <div class="case-body">
+            <p class="case-meta"><span>原型迁移</span><code>war-outpost</code></p>
+            <h3>前线前哨站</h3>
+            <p>把 HTML 3D 原型迁入独立入口，保留视角预设、自动旋转、线框和触摸缩放。</p>
+            <p class="capture">浏览器首帧 · 斜前视角</p>
+            <details class="evidence"><summary>截图来源</summary><code>.build/browser-check/war-outpost-ha18V6/phone.png</code></details>
+            <a class="source" href="../development/war-outpost.md">查阅项目记录</a>
+          </div>
+        </article>
+        <article class="case" data-case="drift-era" data-category="scene">
+          <a class="case-image portrait" href="screenshots/drift-era.webp" data-shot aria-label="查看漂流纪元截图"><img src="screenshots/drift-era.webp" width="780" height="1688" alt="漂流纪元的实际运行画面" loading="lazy" decoding="async"></a>
+          <div class="case-body">
+            <p class="case-meta"><span>场景与玩法</span><code>drift-era</code></p>
+            <h3>漂流纪元</h3>
+            <p>以像素风海上庇护所串联多层通行、交互列表和电台联络任务。</p>
+            <p class="capture">浏览器首帧 · 庇护所与状态面板</p>
+            <details class="evidence"><summary>截图来源</summary><code>.build/browser-check/drift-era-RHR39b/phone.png</code></details>
+            <a class="source" href="../development/drift-era.md">查阅项目记录</a>
+          </div>
+        </article>
+        <article class="case" data-case="tidal-harbor" data-category="scene">
+          <a class="case-image portrait" href="screenshots/tidal-harbor.webp" data-shot aria-label="查看潮汐浮城截图"><img src="screenshots/tidal-harbor.webp" width="780" height="1688" alt="潮汐浮城的实际运行画面" loading="lazy" decoding="async"></a>
+          <div class="case-body">
+            <p class="case-meta"><span>场景与玩法</span><code>tidal-harbor</code></p>
+            <h3>潮汐浮城</h3>
+            <p>在浮城、水线遗迹与海底城区间切换，观察分层构图、镜头和像素材质。</p>
+            <p class="capture">浏览器首帧 · 浮城视角</p>
+            <details class="evidence"><summary>截图来源</summary><code>.build/browser-check/tidal-harbor-NuAspD/phone.png</code></details>
+            <a class="source" href="../development/tidal-harbor.md">查阅项目记录</a>
+          </div>
+        </article>
+        <article class="case" data-case="saltwind-haven" data-category="scene">
+          <a class="case-image portrait" href="screenshots/saltwind-haven.webp" data-shot aria-label="查看盐风庇护所截图"><img src="screenshots/saltwind-haven.webp" width="780" height="1688" alt="盐风庇护所的实际运行画面" loading="lazy" decoding="async"></a>
+          <div class="case-body">
+            <p class="case-meta"><span>场景与玩法</span><code>saltwind-haven</code></p>
+            <h3>盐风庇护所</h3>
+            <p>模块化浮台配动态海面，支持七个功能区与净屏取景。</p>
+            <p class="capture">浏览器首帧 · 浮台总览</p>
+            <details class="evidence"><summary>截图来源</summary><code>.build/browser-check/saltwind-haven-BnlWF8/phone.png</code></details>
+            <a class="source" href="../development/saltwind-haven.md">查阅项目记录</a>
+          </div>
+        </article>
+        <article class="case" data-case="sky-village" data-category="scene">
+          <a class="case-image portrait" href="screenshots/sky-village.webp" data-shot aria-label="查看云端筑村截图"><img src="screenshots/sky-village.webp" width="780" height="1688" alt="云端筑村的实际运行画面" loading="lazy" decoding="async"></a>
+          <div class="case-body">
+            <p class="case-meta"><span>场景与玩法</span><code>sky-village</code></p>
+            <h3>云端筑村</h3>
+            <p>操作钟摆吊装堆叠小屋，用重心与支撑判定稳定度、坍塌和补建。</p>
+            <p class="capture">浏览器首帧 · 塔体预览</p>
+            <details class="evidence"><summary>截图来源</summary><code>.build/browser-check/sky-village-BDBEzB/phone.png</code></details>
+            <a class="source" href="../development/sky-village.md">查阅项目记录</a>
+          </div>
+        </article>
+        <article class="case" data-case="mistport" data-category="scene">
+          <a class="case-image portrait" href="screenshots/mistport.webp" data-shot aria-label="查看雾港轶闻守夜人截图"><img src="screenshots/mistport.webp" width="780" height="1688" alt="雾港轶闻守夜人的实际运行画面" loading="lazy" decoding="async"></a>
+          <div class="case-body">
+            <p class="case-meta"><span>场景与玩法</span><code>mistport</code></p>
+            <h3>雾港轶闻守夜人</h3>
+            <p>结合 3D 场景与 2D HUD，试做单人行动制、状态呈现与回合反馈。</p>
+            <p class="capture">浏览器首帧 · 守夜人开场</p>
+            <details class="evidence"><summary>截图来源</summary><code>.build/browser-check/mistport-l0HtAi/phone.png</code></details>
+            <a class="source" href="../development/mistport.md">查阅项目记录</a>
+          </div>
+        </article>
+        <article class="case" data-case="workbench" data-category="scene">
+          <a class="case-image portrait" href="screenshots/workbench.webp" data-shot aria-label="查看配装台截图"><img src="screenshots/workbench.webp" width="780" height="1688" alt="配装台的实际运行画面" loading="lazy" decoding="async"></a>
+          <div class="case-body">
+            <p class="case-meta"><span>场景与玩法</span><code>workbench</code></p>
+            <h3>配装台</h3>
+            <p>用独立 App 验证材质切换、颜色选择及工作台的共享业务实现。</p>
+            <p class="capture">浏览器首帧 · 配装台</p>
+            <details class="evidence"><summary>截图来源</summary><code>.build/browser-check/workbench-nVlXob/phone.png</code></details>
+            <a class="source" href="../ARCHITECTURE_AND_USAGE.md">查阅项目记录</a>
+          </div>
+        </article>
+        <article class="case" data-case="color-match" data-category="scene">
+          <a class="case-image portrait" href="screenshots/color-match.webp" data-shot aria-label="查看颜色匹配截图"><img src="screenshots/color-match.webp" width="780" height="1688" alt="颜色匹配的实际运行画面" loading="lazy" decoding="async"></a>
+          <div class="case-body">
+            <p class="case-meta"><span>场景与玩法</span><code>color-match</code></p>
+            <h3>颜色匹配</h3>
+            <p>20 秒玩法覆盖选择、计分、暂停、结束与重开，也可从 Showcase 进入。</p>
+            <p class="capture">浏览器首帧 · 匹配界面</p>
+            <details class="evidence"><summary>截图来源</summary><code>.build/browser-check/color-match-C5GD5q/phone.png</code></details>
+            <a class="source" href="../ARCHITECTURE_AND_USAGE.md">查阅项目记录</a>
+          </div>
+        </article>
+        <article class="case" data-case="showcase" data-category="base">
+          <a class="case-image portrait" href="screenshots/showcase.webp" data-shot aria-label="查看集成首页截图"><img src="screenshots/showcase.webp" width="780" height="1688" alt="集成首页的实际运行画面" loading="lazy" decoding="async"></a>
+          <div class="case-body">
+            <p class="case-meta"><span>基础验证</span><code>showcase</code></p>
+            <h3>集成首页</h3>
+            <p>在一个目标内装配配装台和颜色匹配，验证场景切换、退出回收及共享输入。</p>
+            <p class="capture">浏览器首帧 · 集成入口</p>
+            <details class="evidence"><summary>截图来源</summary><code>.build/browser-check/showcase-RDLpjV/phone.png</code></details>
+            <a class="source" href="../ARCHITECTURE_AND_USAGE.md">查阅项目记录</a>
+          </div>
+        </article>
+        <article class="case" data-case="controls" data-category="base">
+          <a class="case-image portrait" href="screenshots/controls.webp" data-shot aria-label="查看基础交互截图"><img src="screenshots/controls.webp" width="780" height="1688" alt="基础交互的实际运行画面" loading="lazy" decoding="async"></a>
+          <div class="case-body">
+            <p class="case-meta"><span>基础验证</span><code>controls</code></p>
+            <h3>基础交互</h3>
+            <p>立方体配计数、开关、滑块和拖动面板，用于检查手势归属和释放条件。</p>
+            <p class="capture">浏览器首帧 · 立方体与 HUD</p>
+            <details class="evidence"><summary>截图来源</summary><code>.build/browser-check/controls-n82nve/phone.png</code></details>
+            <a class="source" href="../ARCHITECTURE_AND_USAGE.md">查阅项目记录</a>
+          </div>
+        </article>
+        <article class="case" data-case="pixi-ui" data-category="base">
+          <a class="case-image portrait" href="screenshots/pixi-ui.webp" data-shot aria-label="查看Pixi UI 诊断截图"><img src="screenshots/pixi-ui.webp" width="780" height="1688" alt="Pixi UI 诊断的实际运行画面" loading="lazy" decoding="async"></a>
+          <div class="case-body">
+            <p class="case-meta"><span>基础验证</span><code>pixi-ui</code></p>
+            <h3>Pixi UI 诊断</h3>
+            <p>专测包内图集、Sprite、位图数字和点击后变化，覆盖 HUD 初始化顺序。</p>
+            <p class="capture">浏览器首帧 · 位图数字</p>
+            <details class="evidence"><summary>截图来源</summary><code>.build/browser-check/pixi-ui-ckznrG/phone.png</code></details>
+            <a class="source" href="../ARCHITECTURE_AND_USAGE.md">查阅项目记录</a>
+          </div>
+        </article>
+        <article class="case" data-case="webgl2" data-category="base">
+          <a class="case-image portrait" href="screenshots/webgl2.webp" data-shot aria-label="查看WebGL2 诊断截图"><img src="screenshots/webgl2.webp" width="780" height="1688" alt="WebGL2 诊断的实际运行画面" loading="lazy" decoding="async"></a>
+          <div class="case-body">
+            <p class="case-meta"><span>基础验证</span><code>webgl2</code></p>
+            <h3>WebGL2 诊断</h3>
+            <p>按原生探测、Three 场景和 Pixi HUD 验证上下文可用并可共享。</p>
+            <p class="capture">浏览器首帧 · WebGL2 和 HUD</p>
+            <details class="evidence"><summary>截图来源</summary><code>.build/browser-check/webgl2-gEKGJP/phone.png</code></details>
+            <a class="source" href="../ARCHITECTURE_AND_USAGE.md">查阅项目记录</a>
+          </div>
+        </article>
+        <article class="case" data-case="webgl2-model" data-category="base">
+          <a class="case-image " href="screenshots/webgl2-model.webp" data-shot aria-label="查看WebGL2 模型诊断截图"><img src="screenshots/webgl2-model.webp" width="960" height="540" alt="WebGL2 模型诊断的实际运行画面" loading="lazy" decoding="async"></a>
+          <div class="case-body">
+            <p class="case-meta"><span>基础验证</span><code>webgl2-model</code></p>
+            <h3>WebGL2 模型诊断</h3>
+            <p>在 WebGL2 诊断上叠加 Littlest Tokyo，覆盖 Draco、纹理加载与 HUD 合成。</p>
+            <p class="capture">浏览器联调 · GLB 加载完成</p>
+            <details class="evidence"><summary>截图来源</summary><code>.build/browser-check/webgl2-model-G23kBk/desktop-model-ready.png</code></details>
+            <a class="source" href="../ARCHITECTURE_AND_USAGE.md">查阅项目记录</a>
+          </div>
+        </article>
+        <article class="case" data-case="model-viewer" data-category="base">
+          <a class="case-image" href="screenshots/model-viewer.webp" data-shot aria-label="查看模型查看器截图"><img src="screenshots/model-viewer.webp" width="960" height="540" alt="模型查看器加载 Littlest Tokyo 后的画面" loading="lazy" decoding="async"></a>
+          <div class="case-body">
+            <p class="case-meta"><span>基础验证</span><code>model-viewer</code></p>
+            <h3>模型查看器</h3>
+            <p>验证 GLB／Draco 的加载、缓存、重试与释放。模型资源需单独提供。</p>
+            <p class="capture">本次浏览器联调 · GLB 加载完成</p>
+            <details class="evidence"><summary>截图来源</summary><code>.build/framework-report-model-viewer.png</code></details>
+            <a class="source" href="../ARCHITECTURE_AND_USAGE.md">查阅项目记录</a>
+          </div>
+        </article>
+        <article class="case" data-case="showcase-model" data-category="base">
+          <a class="case-image" href="screenshots/showcase-model.webp" data-shot aria-label="查看集成首页含模型截图"><img src="screenshots/showcase-model.webp" width="960" height="540" alt="从集成首页进入 Littlest Tokyo 后的画面" loading="lazy" decoding="async"></a>
+          <div class="case-body">
+            <p class="case-meta"><span>基础验证</span><code>showcase-model</code></p>
+            <h3>集成首页含模型</h3>
+            <p>在集成首页加入模型入口，检查加载中返回、热缓存退出和迟到资源清理。</p>
+            <p class="capture">本次浏览器联调 · 点击首页模型入口后</p>
+            <details class="evidence"><summary>截图来源</summary><code>.build/framework-report-showcase-model.png</code></details>
+            <a class="source" href="../ARCHITECTURE_AND_USAGE.md">查阅项目记录</a>
+          </div>
+        </article>
+      </div>
+      <p class="gallery-note">测试项目按构建目标登记。模型相关目标需另外准备 <code>model.glb</code>。浏览器截图可用于对照布局、首帧和操作状态，微信端结果以开发者工具和设备记录为准。 <a class="source" href="../../scripts/targets.json">完整目标清单</a></p>
+    </section>
+  </main>
+  <footer>
+    <div class="shell footer-inner">
+      <div><strong>HtmlToMiniGame</strong><p>研发与验收记录 · 2026.12.03</p></div>
+      <nav aria-label="报告来源">
+        <a href="../FRAMEWORK_ARCHITECTURE.md">架构</a>
+        <a href="../AGENT_WORKFLOW.md">开发工作流</a>
+        <a href="../development/README.md">开发归档</a>
+        <a href="../QA.md">QA 记录</a>
+      </nav>
+    </div>
+  </footer>
+  <dialog id="screenshot" aria-label="项目截图预览">
+    <form method="dialog"><button aria-label="关闭截图预览">关闭</button></form>
+    <figure><img alt=""><figcaption></figcaption></figure>
+  </dialog>
+</body>
+</html>

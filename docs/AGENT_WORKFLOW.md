@@ -51,12 +51,16 @@ App 根目录放 `main.ts`、启动与场景切换装配，以及多个子系统
 
 **新业务走独立目标。** 在 `src/game/apps/<app-id>/main.ts` 调用 `startGame`，并在 `scripts/targets.json` 增加同名目标。运行该目标的产物应直接进入 App 首屏。任务需要集成首页入口时，由 `showcase` 自己装配导航。
 
+迁入既有 Vite 游戏时，原工程、迁移后的 TS 与专属素材可放进同一个 App。纯 Web 目标用 `entry` 注册 Vite 入口。两端共用游戏代码时，`entry` 为微信入口，`webEntry` 为网页入口，`viteProject` 指向 App 的 Vite 配置和锁文件。在目标里以 `./` 开头声明 App 相对素材路径，`runtimeFiles` 可选择微信需要的原始素材，`runtimeVariants` 可加入同目录结构的微信格式派生文件。 [webcard 接入记录](development/webcard.md)
+
+从成熟 Web 游戏接入微信时，先记录原版首屏和完整操作，再逐项对照宿主 API、资源解码、首帧物理和移动输入。 [微信迁移复用要点](development/reuse.md#将成熟-web-游戏接入微信小游戏)
+
 **依赖从 App 指向共用实现。** App 可按需引用 `common`、`templates` 和 `framework`。模板可以依赖框架。禁止跨 App 导入，也禁止公共业务、模板或框架反向引用 App。优先使用现有框架接口，需要补足当前业务所需的共享能力时，再扩展框架。共享改动保留既有调用方式，并为新增行为补回归。
 
 - 场景工厂提供 `camera` 和 `update(delta)`。相机交互可以使用 `controls` 或自定义 `touch(event)`。按需提供 `resize`、`afterRender`、`dispose` 和场景渲染设置。 [运行时接口](../src/framework/runtime/startGame.ts)
 - 通过 `startGame` 的 HUD 加载回调延迟引入 Pixi 模块和扩展，保留微信兼容处理的初始化顺序。框架管理一张上屏 Canvas 和一条帧循环，同一帧先绘制 Three.js，再绘制 Pixi HUD。 [HUD 装配](../src/framework/ui/loadHud.ts)
 - 触摸开始时由 HUD 或场景接管整段手势。按钮在有效释放时执行，拖动和取消由当前接管者处理。切换场景时，旧场景负责释放自己创建的资源，包括退出后才就绪的异步结果。 [微信触摸分流](../src/framework/platform/WechatPlatform.ts)
-- 从 `three` 导入 3D API，通过 `three/addons/` 导入扩展。所有目标使用 WebGL2，框架负责验证原生绘制。按目标设备验收纹理、着色器和共享上下文行为。 [渲染配置](ARCHITECTURE_AND_USAGE.md#11-入口与渲染配置)
+- 从 `three` 导入 3D API，通过 `three/addons/` 导入扩展。小游戏目标使用 WebGL2，框架负责验证原生绘制。按目标设备验收纹理、着色器和共享上下文行为。 [渲染配置](ARCHITECTURE_AND_USAGE.md#11-入口与渲染配置)
 
 ### 代码注释
 
@@ -82,7 +86,7 @@ App 专属素材使用与代码同名的 `media/<app-id>/`。共用文件由实�
 
 ## 4. 本地网页联调
 
-在 `PixiWechatTest/` 运行以下命令。把 `nohara-house` 换成 `build:list` 列出的任意目标。
+在 `PixiWechatTest/` 运行以下命令。把 `nohara-house` 换成 `build:list` 列出的任意目标。`web (Vite)` 目标使用该 App 的 Vite 配置和原网页运行时，产物仍由 `build:web` 输出到对应的独立发布目录。
 
 ~~~powershell
 npm.cmd run build:list
@@ -95,7 +99,7 @@ npm.cmd run dev:web -- nohara-house
 
 网页开发服务器只监听本机，构建结果保存在各进程内存中。逻辑输出目录为 `.build/web/<目标名>/`，网页中的 `/dist/resources/` 对应所选目标的素材 URL。工程的 `dist/`、`game.json` 和微信项目配置归微信流程管理。网页联调期间，微信开发者工具可以继续使用当前的微信构建。
 
-网页和微信共用 App 入口、Three.js 场景、Pixi HUD 和业务逻辑。新增平台能力时，在框架中维护相应的平台适配，并按各端实际支持的行为验收。
+小游戏目标的网页联调和微信构建共用 App 入口、Three.js 场景、Pixi HUD 和业务逻辑。新增平台能力时，在框架中维护相应的平台适配，并按各端实际支持的行为验收。
 
 本地资源通过 HTTP 读取，分包资源在浏览器中直接从所选目标的运行资源目录读取。`model-viewer`、`showcase-model` 和 `webgl2-model` 优先使用同级 `WechatAssetServer/model.glb`。文件缺失时，使用原模型 URL，该服务需允许浏览器跨源读取。微信原生手势、分包挂载、`--runtime-url` 下载链路、平台生命周期和真机表现按下一节验收。
 

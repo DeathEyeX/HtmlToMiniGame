@@ -3,7 +3,7 @@ const test = require('node:test');
 const { buildSync } = require('esbuild');
 const { readFileSync } = require('node:fs');
 const { brotliDecompressSync } = require('node:zlib');
-const { BoxGeometry, Matrix4, MeshBasicMaterial, Object3D, Scene } = require('three');
+const { BoxGeometry, Color, Matrix4, MeshBasicMaterial, Object3D, Scene } = require('three');
 const { listTargetAssets, packageConfig, readAssets, targetOutputs } = require('../scripts/build.cjs');
 
 const { outputFiles: [bundle] } = buildSync({
@@ -13,6 +13,7 @@ const { outputFiles: [bundle] } = buildSync({
       'export * from "./src/framework/physics/createRapierPhysics";',
       'export * from "./src/framework/physics/loadRapier";',
       'export * from "./src/framework/rendering/staticMeshes";',
+      'export * from "./src/framework/runtime/createGameLoop";',
       'export * from "./src/game/apps/framework-lab/three/dominoLab";'
     ].join('\n'),
     resolveDir: process.cwd()
@@ -20,10 +21,54 @@ const { outputFiles: [bundle] } = buildSync({
   write: false, bundle: true, platform: 'node', format: 'cjs', external: ['three'], loader: { '.wasm': 'empty' }
 });
 const moduleResult = { exports: {} };
-new Function('require', 'module', bundle.text)(require, moduleResult);
-const { createFixedStepper, createRapierPhysics, loadRapier, createMergedStaticMesh, createStaticInstances, createDominoLab } = moduleResult.exports;
+// 真机的 self 可以与 globalThis 分离，并且缺少 performance。
+new Function('require', 'module', 'self', bundle.text)(require, moduleResult, Object.freeze({}));
+const { createFixedStepper, createRapierPhysics, createGameLoop, loadRapier, createMergedStaticMesh, createStaticInstances, createDominoLab } = moduleResult.exports;
 let rapier;
 let wasmMemory;
+
+test('the shared game loop excludes time spent hidden and resets delta on resume', () => {
+  let nextFrame = null;
+  const frames = [];
+  const loop = createGameLoop({ setAnimationLoop(callback) { nextFrame = callback; } },
+    (time, delta) => frames.push({ time, delta }));
+  loop.start();
+  nextFrame(100);
+  nextFrame(116);
+  loop.stop();
+  assert.equal(nextFrame, null);
+  loop.start();
+  nextFrame(5116);
+  nextFrame(5132);
+  loop.resetDelta();
+  nextFrame(5232);
+  assert.deepEqual(frames, [
+    { time: 100, delta: undefined },
+    { time: 116, delta: 0.016 },
+    { time: 116, delta: undefined },
+    { time: 132, delta: 0.016 },
+    { time: 232, delta: undefined }
+  ]);
+});
+
+test('an opted-in frame failure reports once and prevents visibility from resuming the loop', () => {
+  const failure = new Error('physics frame failed');
+  const errors = [];
+  let nextFrame;
+  let frames = 0;
+  const loop = createGameLoop({ setAnimationLoop(callback) { nextFrame = callback; } }, () => {
+    frames++;
+    throw failure;
+  }, error => errors.push(error));
+  loop.start();
+  const staleFrame = nextFrame;
+  staleFrame(100);
+  assert.equal(nextFrame, null);
+  loop.start();
+  staleFrame(116);
+  assert.equal(frames, 1);
+  assert.deepEqual(errors, [failure]);
+});
 
 test('the opt-in WASM asset is reversible and the WeChat loader retries and shares initialization', async () => {
   const source = listTargetAssets('framework-lab').find(({ file }) => file === 'physics/rapier3d.wasm');
@@ -100,6 +145,37 @@ test('Rapier can create colliders after WeChat WASM memory replaces the cached b
   }
 });
 
+test('the WeChat Rapier vehicle steps with events, contacts the ground and drives with a separate self', () => {
+  const world = new rapier.World({ x: 0, y: -9.81, z: 0 });
+  const queue = new rapier.EventQueue(true);
+  try {
+    world.createCollider(rapier.ColliderDesc.cuboid(30, 0.1, 30).setTranslation(0, -0.1, 0));
+    const body = world.createRigidBody(rapier.RigidBodyDesc.dynamic().setTranslation(0, 0.7, 0));
+    world.createCollider(rapier.ColliderDesc.cuboid(0.65, 0.2, 1).setMass(5), body);
+    const vehicle = world.createVehicleController(body);
+    let wheel = 0;
+    for (const x of [-0.6, 0.6]) {
+      for (const z of [-0.8, 0.8]) {
+        vehicle.addWheel({ x, y: -0.1, z }, { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }, 0.4, 0.3);
+        vehicle.setWheelEngineForce(wheel++, 10);
+      }
+    }
+    wasmMemory.grow(1);
+    let touchedGround = false;
+    for (let i = 0; i < 120; i++) {
+      vehicle.setWheelSteering(0, 0.08);
+      vehicle.updateVehicle(1 / 60);
+      world.step(queue);
+      touchedGround ||= vehicle.wheelIsInContact(0);
+    }
+    assert.ok(touchedGround);
+    assert.ok(Math.abs(body.translation().z) > 0.5);
+  } finally {
+    queue.free();
+    world.free();
+  }
+});
+
 test('physics takes fixed steps, preserves partial time, and limits catch-up', () => {
   const clock = createFixedStepper();
   const times = [];
@@ -132,15 +208,79 @@ test('body owners can detach visuals and dispose the simulation world', () => {
   physics.dispose();
 });
 
+test('fixed-step hooks deliver sensor entry and exit in order during one render frame', () => {
+  const physics = createRapierPhysics(rapier, { x: 0, y: 0, z: 0 });
+  try {
+    const { world } = physics;
+    const body = physics.addBody(rapier.RigidBodyDesc.dynamic());
+    const moving = world.createCollider(rapier.ColliderDesc.ball(0.25), body);
+    const sensor = world.createCollider(rapier.ColliderDesc.ball(1).setSensor(true)
+      .setActiveEvents(rapier.ActiveEvents.COLLISION_EVENTS));
+    const order = [];
+    let tick = 0;
+    const hooks = {
+      beforeStep(seconds) {
+        assert.equal(seconds, 1 / 60);
+        order.push('input');
+        if (++tick === 2) body.setTranslation({ x: 5, y: 0, z: 0 }, true);
+      },
+      onCollision(first, second, entered) {
+        assert.deepEqual(new Set([first, second]), new Set([sensor.handle, moving.handle]));
+        order.push(entered ? 'enter' : 'leave');
+      },
+      afterStep() { order.push('rules'); }
+    };
+    assert.equal(physics.step(1 / 120, hooks), 0);
+    assert.deepEqual(order, []);
+    assert.equal(physics.step(1 / 24, hooks), 3);
+    assert.deepEqual(order, ['input', 'enter', 'rules', 'input', 'leave', 'rules', 'input', 'rules']);
+  } finally {
+    physics.dispose();
+  }
+});
+
+test('interpolated visuals advance on substep-free frames and snap after teleport', () => {
+  const physics = createRapierPhysics(rapier, { x: 0, y: 0, z: 0 });
+  try {
+    const visual = new Object3D();
+    const body = physics.addBody(rapier.RigidBodyDesc.dynamic().setLinvel(6, 0, 0), visual, true);
+    physics.world.createCollider(rapier.ColliderDesc.ball(0.25), body);
+    physics.step(1 / 60);
+    assert.equal(visual.position.x, 0);
+    const latestX = body.translation().x;
+    assert.ok(latestX > 0);
+    assert.equal(physics.step(1 / 120), 0);
+    assert.equal(visual.position.x, latestX / 2);
+    body.setTranslation({ x: 10, y: 0, z: 0 }, true);
+    body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    body.setRotation({ x: 0, y: 1, z: 0, w: 0 }, true);
+    physics.snapVisual(body);
+    physics.step(1 / 120);
+    assert.equal(visual.position.x, 10);
+    assert.equal(visual.quaternion.y, 1);
+    physics.removeBody(body);
+    physics.step(1 / 60);
+  } finally {
+    physics.dispose();
+  }
+});
+
 test('static merge and instancing cover the same bounds without altering source geometry', () => {
   const geometry = new BoxGeometry(2, 2, 2);
   const material = new MeshBasicMaterial();
   const matrices = [new Matrix4(), new Matrix4().makeTranslation(4, 0, 0)];
+  const colors = [new Color(0xf6b759), new Color(0x60d4c4)];
   const merged = createMergedStaticMesh(matrices.map(matrix => ({ geometry, matrix })), material);
-  const instanced = createStaticInstances(geometry, material, matrices);
+  const instanced = createStaticInstances(geometry, material, matrices, colors);
   assert.equal(merged.geometry.index.count, 2 * geometry.index.count);
   assert.ok(merged.geometry.boundingBox.equals(instanced.boundingBox));
   assert.equal(geometry.boundingBox.max.x, 1);
+  assert.throws(() => createStaticInstances(geometry, material, matrices, colors.slice(0, 1)), RangeError);
+  const instanceColor = new Color();
+  colors.forEach((color, index) => {
+    instanced.getColorAt(index, instanceColor);
+    assert.equal(instanceColor.getHex(), color.getHex());
+  });
   assert.equal(merged.geometry.boundingBox.max.x, 5);
   merged.geometry.dispose();
   instanced.dispose();

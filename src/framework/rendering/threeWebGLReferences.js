@@ -22,3 +22,7 @@ class ExplicitDisposalRegistry {
 export const threeWebGLWeakRef = nativeReferences ? globalThis.WeakRef : DisposableResourceReference;
 export const threeWebGLFinalizationRegistry = nativeReferences
   ? globalThis.FinalizationRegistry : ExplicitDisposalRegistry;
+
+// TSL 的 TextureNode 用 instanceof 区分 ImageBitmap 与原生微信 Image。
+// 宿主缺少该构造器时，类型判断仍可执行，微信 Image 继续走普通纹理路径。
+export const ImageBitmap = globalThis.ImageBitmap ?? class UnavailableImageBitmap {};

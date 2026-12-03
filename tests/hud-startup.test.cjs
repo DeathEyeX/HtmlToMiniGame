@@ -8,6 +8,10 @@ const { outputFiles: [bundle] } = buildSync({
   stdin: {
     contents: `
       export { loadHud } from "./src/framework/ui/loadHud";
+      export async function openGameScreen() {
+        const { createWechatGameScreen } = await import("./src/framework/runtime/createWechatGameScreen");
+        return createWechatGameScreen();
+      }
       export async function loadPixiUIDiagnostics() {
         return (await import("./src/game/apps/pixi-ui/hud/pixiUI")).createPixiUIDiagnostics;
       }
@@ -25,6 +29,23 @@ const { outputFiles: [bundle] } = buildSync({
   target: 'es2019',
   define: platformDefines,
   write: false
+});
+
+test('the game screen installs the clock before creating the first Canvas', async () => {
+  const stop = new Error('Reached screen canvas');
+  const sandbox = vm.createContext({
+    console,
+    wx: {
+      getSystemInfoSync: () => ({ platform: 'devtools' }),
+      getPerformance: () => ({ now: () => 1000 }),
+      createCanvas() {
+        assert.equal(vm.runInContext('performance.now()', sandbox), 0);
+        throw stop;
+      }
+    }
+  });
+  const { openGameScreen } = vm.runInContext(`${bundle.text}\nhudStartup`, sandbox);
+  await assert.rejects(openGameScreen(), error => error === stop);
 });
 
 for (const navigator of [undefined, { userAgent: 'Existing native navigator' }]) {
