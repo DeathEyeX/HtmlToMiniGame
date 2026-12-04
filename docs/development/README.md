@@ -23,6 +23,9 @@
 | `quark-test`、`three.quarks`、粒子批处理、软粒子、粒子生命周期 | [粒子实验室](quark-test.md) |
 | `framework-lab`、多米诺、Rapier 3D、`WXWebAssembly`、固定步长、静态合批、实例化、`detached ArrayBuffer` | [多米诺实验台](framework-lab.md) · [微信 WASM 扩容故障](framework-lab.md#微信-wasm-扩容故障) |
 | `render-template-lab`、河湾观测站、树叶、草地、水面、风、HDR、世界文字、GLB、本地代码模板、App 子目录 | [渲染样板台](render-template-lab.md) · [上游系统适配](render-template-lab.md#上游系统的框架适配) · [本地代码模板与 App 目录](render-template-lab.md#本地代码模板与-app-目录) |
+| `wandering-castle`、山河漫游、移动城堡、六足步态、河谷构图、美术规格 | [山河漫游·移动城堡](wandering-castle.md) |
+| `wandering-castle-regen`、同任务书重生成、移动城堡对照 | [山河漫游·移动城堡对照版](wandering-castle-regen.md) |
+| 移动城堡第三版、巨型移动聚落、生活分区、手绘渲染 | [大型移动城堡任务书](wandering-castle-v3.md) |
 | `folio-2025`、Bruno Simon、Rapier 选型、场景生成、按需复用 | [开发经验目录](reuse.md) · [物理选型](framework-lab.md#物理引擎选型) |
 | `webcard`、Folio 2025 原工程、Vite、微信适配、WASM 首帧、移动控制 | [原工程迁移与故障记录](webcard.md) · [微信迁移复用要点](reuse.md#将成熟-web-游戏接入微信小游戏) |
 | `startGame`、`touchcancel`、OrbitControls、阴影、渲染钩子、触摸回调缺少 `type` | [共享场景运行时](framework.md#共享场景运行时) · [触摸事件类型兼容](framework.md#触摸事件类型兼容) |

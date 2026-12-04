@@ -70,6 +70,15 @@
     "entry": "apps/render-template-lab/src/main.ts",
     "packagedResources": "./assets/packaged"
   },
+  "wandering-castle": {
+    "entry": "apps/wandering-castle/src/main.ts"
+  },
+  "wandering-castle-regen": {
+    "entry": "apps/wandering-castle-regen/src/main.ts"
+  },
+  "wandering-castle-v3": {
+    "entry": "apps/wandering-castle-v3/src/main.ts"
+  },
   "webcard": {
     "entry": "apps/webcard/main.ts",
     "webEntry": "apps/webcard/sources/index.html",
