@@ -57,6 +57,9 @@
   "mistport": {
     "entry": "apps/mistport/src/main.ts"
   },
+  "paperwing-post": {
+    "entry": "apps/paperwing-post/src/main.ts"
+  },
   "quark-test": {
     "entry": "apps/quark-test/src/main.ts",
     "packagedResources": "./assets/packaged"

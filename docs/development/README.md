@@ -7,6 +7,7 @@
 | 查找内容 | 记录 |
 | --- | --- |
 | 框架报表、路线计划、阶段验收、测试项目截图 | [HtmlToMiniGame 框架研发报表](../framework-report/index.html) · 2026-12-03 快照 |
+| `paperwing-post`、纸翼航邮、弹射、掠水、远航投递、纸艺水面、机型收藏、进关过渡 | [纸翼航邮玩法与开发计划](paperwing-post.md) |
 | `mistport`、雾港轶闻、2D/3D 混合、守夜人、满条行动制、单人切片 | [雾港轶闻守夜人](mistport.md) |
 | `ocean-shelter`、独立入口、船体剖面、舱室、HUD | [海上避难所](ocean-shelter.md) |
 | `drift-era`、像素风海上庇护所、多层通行、联络任务 | [漂流纪元](drift-era.md) |
@@ -36,6 +37,7 @@
 | `migrate:html`、`test:browser`、HUD 命中区、`build:report` | [本地迁移与验收工具](framework.md#本地迁移与验收工具) |
 | `build:dev`、`build:release`、平台目录、旧命令迁移、静态站点子目录 | [开发构建与 Release 分流](framework.md#开发构建与-release-分流) · [旧微信构建命令迁移](framework.md#旧微信构建命令迁移) · [独立发布产物](framework.md#独立发布产物) |
 | `AGENTS.md`、代码注释、App 目录、多 Agent、构建产物覆盖、历史基线 | [Agent 工作流审核](framework.md#agent-工作流审核) |
+| 验证范围、单目标检查、全仓回归、类型检查、重复检查 | [按改动范围安排验证](framework.md#按改动范围安排验证) |
 | `pixijs` 技能、`SKILL.md`、Pixi HUD 开发前检查 | [PixiJS 官方技能](framework.md#pixijs-官方技能) |
 | `threejs-wechat-scenes`、`SKILL.md`、Three.js 开发前检查、截图对照 | [Three.js 微信场景技能](framework.md#threejs-微信场景技能) |
 | 预览 `ENOENT`、`dist/media/pixi-ui-probe.png`、旧图集、模拟器获取已忽略的 App 源文件 | [微信预览读取旧素材](wechat-preview-enoent.md) · [App 源文件忽略提示](wechat-preview-enoent.md#模拟器尝试读取已忽略的-app-源文件) |

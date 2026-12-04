@@ -136,6 +136,18 @@ test('the shared runtime resumes and switches scenes within a single frame loop'
   assert.equal(renderer.outputColorSpace, 'srgb');
   assert.equal(renderer.toneMapping, 0);
   assert.deepEqual(disposed.slice(-2), ['workbench controls', 'workbench resources']);
+
+  const orthographic = { id: 'postal map', isOrthographicCamera: true, updateProjectionMatrix() {} };
+  const fitted = [];
+  game.switchScene(() => ({
+    ...makeScene('postal map'), camera: orthographic,
+    resize: (width, height) => fitted.push([width, height])
+  }));
+  listeners.resize({ windowWidth: 390, windowHeight: 844 });
+  draw(50_032);
+  assert.equal(renderedCamera, orthographic);
+  assert.equal(Object.hasOwn(orthographic, 'aspect'), false);
+  assert.deepEqual(fitted, [[568, 320], [390, 844]]);
   listeners.hide();
   assert.equal(frames.size, 0);
 });

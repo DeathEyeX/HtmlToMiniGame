@@ -2,6 +2,8 @@
 
 本地模板是可由 App 直接导入的 TypeScript 实现，源码位于 [`src/game/templates/`](../../src/game/templates/)。本目录记录使用参数、验收方法和上游出处。现有 `render-template-lab` 从模板库按需导入模型与材质，在同一机位验证日夜、风摆和渲染档位。 [样板验收](../development/render-template-lab.md)
 
+按需要查 [App 接入样例](app-integration.md) 或 [场景样例与适用条件](scene-recipes.md)。应用入口展示装配方式。场景样例提供各自的构图、材质与资产做法，适用范围见样例说明。
+
 | 主题 | 本地代码入口 | 可验证能力 |
 | --- | --- | --- |
 | [树叶、草地与风](vegetation-wind.md) | [风摆材质](../../src/game/templates/three/render/createWindBentMaterial.ts) · [地形布点](../../src/game/templates/three/model/sampleTerrainPlacements.ts) · [植被实例](../../apps/render-template-lab/src/three/model/vegetation.ts) | 树干和树冠分层、地表密度布草、共享风场和固定根部 |
@@ -23,5 +25,3 @@
 2. 用原场景状态或轻量实现作基线。截图固定机位、视口和 DPR，涉及动画时记录时点或输入。比较轮廓、遮挡、可读性与切换结果，同时采集绘制调用、三角形及目标设备帧时。
 3. 新的可执行模板收录**本地实现、最小参数、资源与释放约定、样板调用、实测结果**，需要素材时记录本地资源位置和许可。只有上游分析的条目保留源码参考状态。跑过样板后记下 WebGL2 或微信实测的具体环境和结果。
 4. 发现问题时先修样例和参数说明，保留可复现的失败条件。移植给第二个项目时，回填参数差异和验收结果。出现明确共用需求后，将与风格无关的代码提到框架或公共业务。 [项目工作流](../AGENT_WORKFLOW.md) · [开发经验目录](../development/reuse.md)
-
-借鉴整张场景参考时，增加一次组合效果对照。先核对机位和主体屏占比，随后看地面材质、植被体块、近远层次、明暗主体及文字高亮。单项开关和性能对照用于确认组件的行为，组合截图用于确认各层能否形成预期画面。 [河湾样板视觉复审](../development/render-template-lab.md#视觉复审)

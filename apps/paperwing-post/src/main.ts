@@ -1,0 +1,33 @@
+import { startGame } from '../../../src/framework/runtime/startGame';
+import { reportStartupError } from '../../../src/game/common/ui/reportStartupError';
+import { createSession } from './game/session';
+import { createCues } from './sound/cues';
+import { createPaperwingScene, type PaperwingScene } from './three/scene';
+
+declare const GAME_BROWSER_CHECK: boolean;
+const tag = '[PaperwingPost]';
+
+async function main() {
+  const session = createSession(createCues());
+  let world: PaperwingScene;
+  wx.onHide(session.suspend);
+  await startGame((scene, renderer) => {
+    world = createPaperwingScene(scene, renderer, session);
+    if (typeof GAME_BROWSER_CHECK !== 'undefined' && GAME_BROWSER_CHECK) {
+      Object.assign(globalThis, {
+        __paperwingCheck: () => ({
+          ...session.read(), reflectionDraws: world.reflectionDraws, mainDraws: world.sceneDraws,
+          frame: world.frame, pixelSize: world.pixelSize, pixelsPerMeter: world.pixelsPerMeter,
+          motion: world.motion, phaseTime: session.phaseTime,
+          targetCue: world.targetCue(104) ?? null, showPrediction: world.showPrediction, canAim: world.canAim
+        })
+      });
+    }
+    return world;
+  }, { tag, hudReadyMessage: 'HUD ready' }, async () => {
+    const { createPaperwingHud } = await import('./hud/paperwingHud');
+    return (stage, width, height) => createPaperwingHud(stage, width, height, session, world);
+  });
+}
+
+void main().catch(error => reportStartupError(tag, '纸翼航邮启动失败', error));

@@ -1,4 +1,4 @@
-import { Color, type PerspectiveCamera, Scene, type WebGLRenderer } from 'three';
+import { Color, type OrthographicCamera, type PerspectiveCamera, Scene, type WebGLRenderer } from 'three';
 import type { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { RoutedTouchEvent } from '../platform/wechat/WechatPlatform';
 import { createWebGL2Renderer } from '../rendering/webgl2/createWebGL2Renderer';
@@ -17,7 +17,7 @@ type BrowserCheckGlobal = typeof globalThis & {
 };
 
 interface SceneSetup {
-  camera: PerspectiveCamera;
+  camera: PerspectiveCamera | OrthographicCamera;
   controls?: OrbitControls;
   touch?(event: RoutedTouchEvent): void;
   resize?(width: number, height: number): void;
@@ -81,7 +81,8 @@ export async function startGame(
     platform.sceneTouch = active.touch;
   }
   function fitCamera() {
-    active.camera.aspect = viewport.width / viewport.height;
+    // 正交视野由场景的 resize 按玩法所需的可见世界范围设置。
+    if (!('isOrthographicCamera' in active.camera)) active.camera.aspect = viewport.width / viewport.height;
     active.resize?.(viewport.width, viewport.height);
     active.camera.updateProjectionMatrix();
     active.controls?.update();
