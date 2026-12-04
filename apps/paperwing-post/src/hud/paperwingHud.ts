@@ -1,9 +1,10 @@
-import { Container, Graphics, Text } from 'pixi.js';
+import { BitmapText, Container, Graphics } from 'pixi.js';
 import type { HudGesture } from '../../../../src/framework/platform/wechat/WechatPlatform';
 import type { HudControlBounds, HudView } from '../../../../src/framework/ui/PixiHud';
 import { aircraft, maxAttempts, routes } from '../game/flight';
 import { departureDuration, type Phase, type Session } from '../game/session';
 import type { PaperwingScene } from '../three/scene';
+import { paperwingFonts } from './fonts';
 
 type Point = Parameters<HudGesture['move']>[0];
 interface Button extends HudControlBounds { panel: Container; run(): void }
@@ -15,7 +16,6 @@ const light = 0xffefc7;
 const coral = 0xd57360;
 const gold = 0xf4c66c;
 const outline = 0x303652;
-const fontFamily = ['Microsoft YaHei', 'PingFang SC', 'sans-serif'];
 const progress = (age: number, duration: number) => Math.max(0, Math.min(1, age / duration));
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
@@ -33,8 +33,8 @@ export function createPaperwingHud(stage: Container, initialWidth: number, initi
   let hint: Container | undefined;
   let shade: Graphics | undefined;
   let meter: Graphics | undefined;
-  let hintLabel: Text | undefined;
-  let targetTab: { panel: Container; pointer: Graphics; distance: Text; direction: Text } | undefined;
+  let hintLabel: BitmapText | undefined;
+  let targetTab: { panel: Container; pointer: Graphics; distance: BitmapText; direction: BitmapText } | undefined;
   let flyingCue: Graphics | undefined;
   let resultStamps: Graphics[] = [];
   let draw = new Container();
@@ -51,10 +51,9 @@ export function createPaperwingHud(stage: Container, initialWidth: number, initi
   }
 
   function type(parent: Container, value: string, x: number, y: number, fontSize: number, fill = ink, strong = false, title = false, align = 0) {
-    const view = new Text({
-      text: value, resolution: title ? 0.64 : 2, roundPixels: true,
-      textureStyle: { scaleMode: title ? 'nearest' : 'linear' },
-      style: { fontFamily, fontSize, fill, fontWeight: title ? '800' : strong ? '700' : '400' }
+    const view = new BitmapText({
+      text: value, roundPixels: true,
+      style: { fontFamily: title ? paperwingFonts.title : strong ? paperwingFonts.bold : paperwingFonts.regular, fontSize, fill }
     });
     view.anchor.set(align, 0);
     view.position.set(x, y);

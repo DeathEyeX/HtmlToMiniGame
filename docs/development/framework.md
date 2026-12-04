@@ -82,6 +82,14 @@
 
 **验证**　全仓类型检查通过，79 项回归通过 77 项，另两项是已知的 `mistport` 战斗时序失败。Edge 在有和无 `type` 两种回调下均验证了云端筑村开始、暂停、继续，以及盐风庇护所净屏和恢复。工作区默认构建为 `cloud-village`，`saltwind-haven` 独立包位于 `.build/releases/saltwind-haven/wechat/`。开发者已确认微信开发者工具可点击云端筑村的「开始建造」。
 
+### 微信 HUD 文字兼容
+
+2026-12-04，纸翼航邮在微信开发者工具 Windows 模拟器、基础库 3.18.1 的 HUD 首帧出现 `CanvasRenderingContext2D is not defined`。堆栈显示 Pixi `CanvasTextMetrics` 在测量文字时，调用默认浏览器适配器探测字距属性。原共享适配器已接管 Canvas 的创建，文字检测仍依赖浏览器的全局构造器。普通浏览器具备该全局对象，先前的首屏检查没有覆盖这一差异。 [Pixi HUD 适配](../../src/framework/ui/PixiHud.ts)
+
+共享 HUD 适配器在构造器缺失时从微信 Canvas 获取实际 2D 上下文，供 Pixi 检测字距。浏览器有原生构造器时继续使用原生实现。浏览器冒烟检查在加载测试页前移除该全局构造器，等待 HUD 真正绘制首帧。 [浏览器回归](../../scripts/browser-check.cjs)
+
+Edge 移除 Canvas 2D 全局构造器后，旧纸翼航邮包复现同一字距检测堆栈，新微信包成功绘制 Pixi 首帧。纸翼航邮三种视口和同样使用 Pixi Text 的 `mistport` 手机视口冒烟检查通过。类型检查通过，全仓自动回归 128 项通过、2 项跳过。 [纸翼航邮微信复验](paperwing-post.md#微信-hud-首帧修复-2026-12-04)
+
 ## 主包与运行时资源
 
 **范围**　2026-11-24，`packagedResources`、`runtimeResources`、`--runtime-url` 与 `createResourceLoader`，源码基线可查 `d845c47`。

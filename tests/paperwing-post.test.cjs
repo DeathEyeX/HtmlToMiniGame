@@ -1,6 +1,8 @@
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const test = require('node:test');
 const { buildSync } = require('esbuild');
+const { listTargetAssets } = require('../scripts/target-assets.cjs');
 
 function load(entry) {
   const code = buildSync({ entryPoints: [entry], bundle: true, format: 'cjs', write: false }).outputFiles[0].text;
@@ -12,6 +14,25 @@ function load(entry) {
 const logic = load('apps/paperwing-post/src/game/flight.ts');
 const { createSession } = load('apps/paperwing-post/src/game/session.ts');
 const { assessFlight, canBounce, previewFlight, routes, startFlight, stepFlight } = logic;
+
+test('the packaged HUD atlas covers the route copy and dynamic readings', () => {
+  const { atlasSize, faces } = load('apps/paperwing-post/src/hud/glyphs.ts');
+  const required = new Set(' 0123456789./-m');
+  for (const file of ['hud/paperwingHud.ts', 'game/flight.ts']) {
+    const source = fs.readFileSync(`apps/paperwing-post/src/${file}`, 'utf8');
+    for (const literal of source.matchAll(/'[^'\n]*'|"[^"\n]*"|`[^`\n]*`/gu)) {
+      for (const char of literal[0]) if (char.codePointAt(0) > 127) required.add(char);
+    }
+  }
+  for (const [name, face] of Object.entries(faces)) {
+    const chars = new Set(face.characters.map(([letter]) => letter));
+    assert.deepEqual([...required].filter(char => !chars.has(char)), [], `missing packaged ${name} glyphs`);
+  }
+  const asset = listTargetAssets('paperwing-post').find(({ file }) => file === 'packaged/paperwing-post/hud-glyphs.png');
+  assert.ok(asset, 'the atlas is in the main package');
+  const png = fs.readFileSync(asset.source);
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], atlasSize);
+});
 
 test('precision and direct delivery work with the starting aircraft', () => {
   const first = previewFlight('mint', routes.first, { power: 0.49, angle: 0.096 });

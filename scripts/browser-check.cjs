@@ -30,6 +30,8 @@ async function checkDevice(browser, url, name, dir, checkHud) {
   const report = { device: name, viewport: device.viewport, errors: [], warnings: [] };
   const context = await browser.newContext(device);
   try {
+    // 微信 Canvas 可以提供 2D 上下文，但不一定暴露浏览器的全局构造器。
+    await context.addInitScript(() => { Reflect.deleteProperty(globalThis, 'CanvasRenderingContext2D'); });
     const page = await context.newPage();
     page.on('console', message => {
       if (message.type() === 'error') report.errors.push(message.text());

@@ -25,8 +25,13 @@ async function main() {
     }
     return world;
   }, { tag, hudReadyMessage: 'HUD ready' }, async () => {
-    const { createPaperwingHud } = await import('./hud/paperwingHud');
-    return (stage, width, height) => createPaperwingHud(stage, width, height, session, world);
+    const [{ createPaperwingHud }, { loadPaperwingFonts }] = await Promise.all([
+      import('./hud/paperwingHud'), import('./hud/fonts')
+    ]);
+    return async (stage, width, height) => {
+      await loadPaperwingFonts();
+      return createPaperwingHud(stage, width, height, session, world);
+    };
   });
 }
 

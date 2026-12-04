@@ -48,6 +48,13 @@ export async function createHud(
     getNavigator: () => ({ userAgent: 'WeChat Mini Game', gpu: null }),
     getBaseUrl: () => 'https://minigame.invalid/',
     getFontFaceSet: () => null,
+    getCanvasRenderingContext2D() {
+      if (typeof CanvasRenderingContext2D !== 'undefined') return CanvasRenderingContext2D;
+      // 微信有原生 2D 上下文，但可能没有浏览器构造器。Pixi 通过 prototype 探测字距属性。
+      const context2D = this.createCanvas(1, 1).getContext('2d');
+      if (!context2D) throw new Error('Pixi requires a Canvas 2D context for text');
+      return { prototype: context2D };
+    },
     getWebGLRenderingContext: () => ({
       // Pixi uses instanceof to identify WebGL1. The verified native WebGL2
       // context does not need a browser WebGLRenderingContext constructor.
