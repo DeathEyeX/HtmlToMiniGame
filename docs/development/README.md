@@ -7,7 +7,7 @@
 | 查找内容 | 记录 |
 | --- | --- |
 | 框架报表、路线计划、阶段验收、测试项目截图 | [HtmlToMiniGame 框架研发报表](../framework-report/index.html) · 2026-12-03 快照 |
-| `paperwing-post`、纸翼航邮、弹射、掠水、远航投递、纸艺水面、机型收藏、进关过渡、HUD 文字缺失 | [纸翼航邮玩法与开发计划](paperwing-post.md) · [微信 HUD 位图字形](paperwing-post.md#微信-hud-位图字形-2026-12-04) |
+| `paperwing-post`、纸翼航邮、流程图、选关、选牌、蓄力、弹射、掠水、远航投递、纸艺水面、机型收藏、进关过渡、HUD 文字缺失、潮汐邮差赛 | [游戏流程与节点验收](paperwing-flow.md) · [玩法与开发计划](paperwing-post.md) · [参考机制和原创扩展](paperwing-reference-study.md) · [微信 HUD 位图字形](paperwing-post.md#微信-hud-位图字形-2026-12-04) |
 | `mistport`、雾港轶闻、2D/3D 混合、守夜人、满条行动制、单人切片 | [雾港轶闻守夜人](mistport.md) |
 | `ocean-shelter`、独立入口、船体剖面、舱室、HUD | [海上避难所](ocean-shelter.md) |
 | `drift-era`、像素风海上庇护所、多层通行、联络任务 | [漂流纪元](drift-era.md) |

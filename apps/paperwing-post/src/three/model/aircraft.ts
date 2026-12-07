@@ -1,5 +1,6 @@
 import { Group, type Material } from 'three';
 import type { AircraftId } from '../../game/flight';
+import { aircraft } from '../../game/fleet';
 import { PaperGeometry } from './paperGeometry';
 
 type Point = readonly [number, number];
@@ -7,6 +8,36 @@ const ink = 0x354957;
 const mintWing = [[0,-1.68],[0.37,-0.77],[1.03,0.02],[1.63,0.65],[1.42,1.0],[0.45,0.69],[0.12,1.23],[0,0.96]] as const;
 const leafWing = [[0,-1.81],[0.54,-1.33],[1.14,-1.04],[1.76,-0.62],[1.91,-0.15],[1.59,0.30],
   [1.09,0.62],[0.49,0.66],[0.22,0.97],[0.075,1.60],[0,1.42]] as const;
+const raceWings = {
+  dart: { outline: [[0,-2.18],[0.44,-0.52],[1.28,0.45],[1.18,0.77],[0.52,0.62],[0.37,1.35],[0,1.03]], color: 0xdfad51, fold: 0xab6344 },
+  skiff: { outline: [[0,-1.45],[0.69,-1.47],[1.14,-1.01],[1.51,0.63],[1.57,1.12],[0.54,1.02],[0,0.86]], color: 0x76b5c9, fold: 0x456e9b },
+  kite: { outline: [[0,-1.47],[0.67,-1.10],[2.04,-0.07],[1.38,0.51],[0.47,0.84],[0.21,1.65],[0,1.21]], color: 0xc798c8, fold: 0x805981 }
+} satisfies Record<'dart' | 'skiff' | 'kite', { outline: readonly Point[]; color: number; fold: number }>;
+
+const craftOutlines: readonly (readonly Point[])[] = [
+  [[0,-1.7],[0.64,-1.45],[1.4,-0.83],[1.8,0.15],[1.22,0.61],[0.45,0.58],[0.25,1.49],[0,1.3]],
+  [[0,-1.9],[0.45,-1.87],[0.83,-0.55],[1.66,-0.32],[1.88,0.39],[1.02,0.61],[0.43,1.31],[0,1.1]],
+  [[0,-1.55],[0.57,-1.49],[1.24,-1.01],[1.78,-0.48],[1.72,0.37],[0.87,1.26],[0.21,1.45],[0,1.45]],
+  [[0,-1.42],[0.71,-1.17],[1.15,-0.83],[1.83,-1.06],[1.66,0.45],[1.17,0.51],[0.49,1.59],[0,1.42]],
+  [[0,-1.64],[0.51,-1.41],[0.59,-0.91],[1.40,-0.76],[1.85,0.12],[1.34,0.76],[0.61,0.71],[0.43,1.42],[0,1.42]],
+  [[0,-1.68],[0.48,-1.4],[1.02,-0.92],[1.70,-0.26],[1.32,0.11],[1.44,0.88],[0.65,0.64],[0.12,1.73],[0,1.44]],
+  [[0,-1.62],[0.77,-1.46],[1.28,-1.04],[1.38,1.16],[0.98,1.37],[0.32,1.55],[0,1.42]]
+];
+const pages = [[0xe0a955, 0xac6847], [0x6db9b3, 0x416a7d], [0xcf91a6, 0x88557c], [0xcab86e, 0x7b7947],
+  [0xb6a1d0, 0x655e94], [0x82a7d7, 0x426389], [0xdf9779, 0xa1584f]] as const;
+
+export function paperAircraftDesign(id: AircraftId) {
+  if (id === 'mint') return { outline: mintWing, color: 0xf2dbb2, fold: 0xbb5d59 };
+  if (id === 'leaf') return { outline: leafWing, color: 0xa4c492, fold: 0x4e8980 };
+  if (id === 'dart' || id === 'skiff' || id === 'kite') return raceWings[id];
+  const index = aircraft[id].design - 5;
+  const source = craftOutlines[index % craftOutlines.length];
+  const [color, fold] = pages[(Math.floor(index / craftOutlines.length) * 3 + index) % pages.length];
+  const wide = 0.86 + (index % 5) * 0.105;
+  const long = 0.88 + (Math.floor(index / 5) % 5) * 0.067;
+  const outline = source.map(([x, z], j): Point => [x * wide, z * long + (j === 4 ? (index % 3 - 1) * 0.19 : 0)]);
+  return { outline, color, fold };
+}
 
 function mirror(points: readonly Point[], side: -1 | 1): Point[] {
   return points.map(([x, z]) => [side * x, z]);
@@ -75,14 +106,49 @@ export function createPaperAircraft(id: AircraftId, paper: Material, shaded: Mat
     core.line(-0.12, 0.33, 0.10, 0.39, 0.084, 0.61, 0xf0bf80);
     core.line(-0.10, 0.43, 0.10, 0.49, 0.069, 0.60, 0xe0aa72);
   }
-  const makeWing = mint ? makeMintWing : makeLeafWing;
+  if (aircraft[id].design >= 5) {
+    const { color, fold } = paperAircraftDesign(id);
+    const theme = aircraft[id].design % 7;
+    if (theme === 0 || theme === 3) {
+      core.disk(0, -0.28, 0.58, 0.43, fold, 11);
+      core.disk(0, -0.28, 0.44, 0.49, color, 11);
+      core.disk(0.12, -0.31, 0.23, 0.53, 0xffe7b5, 9);
+    } else if (theme === 1 || theme === 5) {
+      core.rect(-0.39, -0.57, 0.78, 0.83, 0.44, fold);
+      core.rect(-0.32, -0.54, 0.64, 0.67, 0.50, color);
+      core.line(-0.30, -0.46, 0.0, -0.23, 0.08, 0.54, 0xffe7b5);
+      core.line(0.0, -0.23, 0.30, -0.46, 0.08, 0.54, 0xffe7b5);
+    } else {
+      for (const side of [-1, 1]) {
+        core.disk(side * 0.42, 0.58, 0.23, 0.42, fold, 8);
+        core.disk(side * 0.42, 0.56, 0.12, 0.46, 0xffd9a1, 7);
+      }
+      core.disk(0, -0.51, 0.2, 0.47, color, 8);
+    }
+  }
+  const design = paperAircraftDesign(id);
+  const makeWing = id !== 'mint' && id !== 'leaf' ? (side: -1 | 1) => {
+    const p = new PaperGeometry();
+    const shape = mirror(design.outline, side);
+    stock(p, shape, 0.14, design.fold);
+    p.shape(shape, 0.14, ink, 0, 0, 1.025);
+    p.shape(shape, 0.18, design.color);
+    p.shape(mirror([[0.14,-1.12],[0.42,-0.43],[0.70,0.4],[0.23,0.70]], side), 0.19, design.fold);
+    p.line(side * 0.16, -0.94, side * 0.68, 0.49, 0.055, 0.21, 0xffebc7);
+    const motif = aircraft[id].design % 4;
+    if (motif === 0) p.disk(side * 0.68, -0.22, 0.16, 0.23, 0xffe7a1, 8);
+    if (motif === 1) p.line(side * 0.33, -0.54, side * 0.61, 0.60, 0.14, 0.235, 0xf0d4b2);
+    if (motif === 2) p.shape(mirror([[0.40,-0.12],[0.83,-0.20],[0.78,0.46],[0.44,0.33]], side), 0.22, 0xfdecbd);
+    if (motif === 3) p.rect(side * 0.48 - 0.11, -0.46, 0.22, 0.51, 0.22, 0x393f61);
+    return p.mesh(paper);
+  } : mint ? makeMintWing : makeLeafWing;
   const leftWing = makeWing(-1, paper);
   const rightWing = makeWing(1, paper);
   body.add(leftWing, rightWing, core.mesh(paper));
 
   // 触地阴影沿用同一翼形，倒影使用实际的机体和折翼姿态。
   const silhouette = new PaperGeometry();
-  const outline = mint ? mintWing : leafWing;
+  const outline = design.outline;
   silhouette.shape(mirror(outline, -1), 0, 0xffffff);
   silhouette.shape(mirror(outline, 1), 0, 0xffffff);
   return {

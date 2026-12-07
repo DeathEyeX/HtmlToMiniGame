@@ -186,8 +186,8 @@ function postStation(p: PaperGeometry, route: Route) {
     p.line(x - 2.05 * size, z + dz * size, x + 2.07 * size, z + dz * size, 0.105, 0.116, plankColors[i % plankColors.length]);
   }
   p.disk(x, z + 0.06, 1.83 * size, 0.13, 0x873e48, 20);
-  p.disk(x, z, 1.73 * size, 0.14, 0xd87766, 20);
-  p.disk(x, z, 1.51 * size, 0.15, 0xea9475, 20);
+  p.disk(x, z, 1.73 * size, 0.14, route.dispatch ? 0x4e8d85 : 0xd87766, 20);
+  p.disk(x, z, 1.51 * size, 0.15, route.dispatch ? 0x78aba0 : 0xea9475, 20);
   p.disk(x, z, core, 0.166, 0xf4d19d, 20);
   p.arc(x, z, core + 0.02, 0.076, 0.04, Math.PI * 2 - 0.04, 0.179, 0xb67561);
   for (let i = 0; i < 8; i++) {
@@ -202,6 +202,19 @@ function postStation(p: PaperGeometry, route: Route) {
   p.rect(x - 0.63, z - 0.42, 1.25, 0.69, 0.20, 0xffefc2);
   p.line(x - 0.6, z - 0.39, x, z + 0.01, 0.064, 0.22, 0xa46d55);
   p.line(x, z + 0.01, x + 0.59, z - 0.39, 0.064, 0.22, 0xa46d55);
+}
+
+export function createCourierBoat(paper: Material) {
+  const p = new PaperGeometry();
+  const hull = [[-1.42,0],[-0.74,-0.67],[0.92,-0.62],[1.47,-0.04],[0.87,0.62],[-0.72,0.62]] as const;
+  p.shape(hull, 0.21, 0x37445e, 0, 0, 1.08);
+  p.shape(hull, 0.28, 0xd39856);
+  p.rect(-0.65, -0.48, 1.42, 0.92, 0.35, 0xffde9e);
+  p.rect(-0.21, -0.42, 0.78, 0.84, 0.49, 0xb75655);
+  p.rect(-0.08, -0.27, 0.54, 0.51, 0.52, 0xefb98a);
+  p.line(-1.44, -0.40, -2.12, -0.52, 0.06, 0.07, 0x95b9cb);
+  p.line(-1.48, 0.34, -2.27, 0.51, 0.07, 0.07, 0x9fc2d2);
+  return p.mesh(paper);
 }
 
 export function createBay(paper: Material) {

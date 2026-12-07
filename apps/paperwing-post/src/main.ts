@@ -1,6 +1,7 @@
 import { startGame } from '../../../src/framework/runtime/startGame';
 import { reportStartupError } from '../../../src/game/common/ui/reportStartupError';
 import { createSession } from './game/session';
+import { readDispatchProgress, writeDispatchProgress } from './game/save';
 import { createCues } from './sound/cues';
 import { createPaperwingScene, type PaperwingScene } from './three/scene';
 
@@ -8,7 +9,7 @@ declare const GAME_BROWSER_CHECK: boolean;
 const tag = '[PaperwingPost]';
 
 async function main() {
-  const session = createSession(createCues());
+  const session = createSession(createCues(), readDispatchProgress(), writeDispatchProgress);
   let world: PaperwingScene;
   wx.onHide(session.suspend);
   await startGame((scene, renderer) => {
@@ -19,6 +20,7 @@ async function main() {
           ...session.read(), reflectionDraws: world.reflectionDraws, mainDraws: world.sceneDraws,
           frame: world.frame, pixelSize: world.pixelSize, pixelsPerMeter: world.pixelsPerMeter,
           motion: world.motion, phaseTime: session.phaseTime,
+          guide: { launch: world.project({ x: 0, s: 0 }), target: world.project(session.route.station), marker: world.targetCue(95, 68) },
           targetCue: world.targetCue(104) ?? null, showPrediction: world.showPrediction, canAim: world.canAim
         })
       });

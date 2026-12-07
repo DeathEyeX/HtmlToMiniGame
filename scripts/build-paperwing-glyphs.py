@@ -1,22 +1,24 @@
 import json
 import os
 import re
+from math import ceil, sqrt
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
 
 app = Path(__file__).resolve().parents[1] / 'apps/paperwing-post'
-sources = [app / 'src/hud/paperwingHud.ts', app / 'src/game/flight.ts']
+sources = [app / 'src/hud/paperwingHud.ts', app / 'src/game/flight.ts', app / 'src/game/dispatch.ts',
+           app / 'src/game/events.ts', app / 'src/game/fleet.ts', app / 'src/game/referenceAircraft.ts']
 # 固定文案来自 HUD 和航线配置。邮章、发数、距离和误差会在运行时组合。
-glyphs = set(' 0123456789./-m?')
+glyphs = set(' 0123456789./+-m?')
 for source in sources:
     literals = re.findall(r"'[^'\n]*'|\"[^\"\n]*\"|`[^`\n]*`", source.read_text(encoding='utf-8'))
     glyphs.update(char for literal in literals for char in literal if ord(char) > 127)
 
 fonts = Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Fonts'
 faces = [('regular', 'msyh.ttc', 36), ('bold', 'msyhbd.ttc', 36), ('title', 'msyhbd.ttc', 23)]
-columns, cell = 16, 46
+columns, cell = max(20, ceil(sqrt(len(glyphs) * len(faces)))), 46
 rows = (len(glyphs) * len(faces) + columns - 1) // columns
 atlas = Image.new('RGBA', (columns * cell, rows * cell))
 draw = ImageDraw.Draw(atlas)

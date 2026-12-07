@@ -2,10 +2,11 @@ import {
   CircleGeometry, DoubleSide, Mesh, MeshBasicMaterial, OrthographicCamera,
   PlaneGeometry, RingGeometry, Scene, Vector3, type WebGLRenderer
 } from 'three';
-import { previewFlight, type Flight, type Launch, type RoutePoint } from '../game/flight';
+import { boatPoint, defaultBoats } from '../game/dispatch';
+import { aircraft, previewFlight, type AircraftId, type Flight, type Launch, type RoutePoint } from '../game/flight';
 import { departureDuration, type Session } from '../game/session';
 import { createPaperAircraft } from './model/aircraft';
-import { createBay, createRouteMarkers } from './model/bay';
+import { createBay, createCourierBoat, createRouteMarkers } from './model/bay';
 import { createDockLife } from './model/dockLife';
 import { createBayWater, waterReflectionLayer } from './render/bayWater';
 import { makeTrail } from './render/flightMarks';
@@ -37,14 +38,34 @@ export function createPaperwingScene(output: Scene, renderer: WebGLRenderer, ses
   bay.upstream.visible = false;
   scene.add(water.mesh, bay.mesh, bay.upstream);
   const dock = createDockLife(scene, paper, waterReflectionLayer);
+  const boats = Array.from({ length: 2 }, () => {
+    const boat = createCourierBoat(paper);
+    boat.visible = false;
+    boat.layers.enable(waterReflectionLayer);
+    scene.add(boat);
+    return boat;
+  });
+  let activePlane: AircraftId | undefined;
+  let planeModel: ReturnType<typeof createPaperAircraft> | undefined;
+  let dealtAt = -1;
+  function releasePlane() {
+    if (!planeModel) return;
+    scene.remove(planeModel.body, planeModel.shadow);
+    planeModel.body.traverse(object => { if (object instanceof Mesh) object.geometry.dispose(); });
+    planeModel.shadow.geometry.dispose();
+  }
 
-  const planes = {
-    mint: createPaperAircraft('mint', paper, shaded),
-    leaf: createPaperAircraft('leaf', paper, shaded)
-  };
-  for (const { body, shadow } of Object.values(planes)) {
-    body.traverse(object => object.layers.enable(waterReflectionLayer));
-    scene.add(body, shadow);
+  function showPlane(id: AircraftId) {
+    if (activePlane === id && planeModel) return planeModel;
+    // 机库的 40 张卡共用这一机位，换牌后释放上一个模型的网格。
+    releasePlane();
+    activePlane = id;
+    dealtAt = time;
+    const model = createPaperAircraft(id, paper, shaded);
+    model.body.traverse(object => object.layers.enable(waterReflectionLayer));
+    scene.add(model.body, model.shadow);
+    planeModel = model;
+    return model;
   }
   const defaultTrail = makeTrail(scene, [0.98, 0.98, 0.85], 1.6);
   const bounceTrail = makeTrail(scene, [1, 0.77, 0.37], 1.9);
@@ -120,11 +141,13 @@ export function createPaperwingScene(output: Scene, renderer: WebGLRenderer, ses
 
   function updateFollow(delta: number) {
     const { route, flight } = session;
-    if (route.horizon && flight) {
+    if ((route.horizon || route.dispatch) && flight) {
       followingFlight = true;
       // 接近邮站后停在目标机位，过冲时也能同时看到邮站和落点。
       const stationView = route.station.s - height * 0.31 / pixelsPerMeter;
-      const desired = Math.max(0, Math.min(flight.s - 2.6, stationView));
+      // 赛事镜头允许看见过冲后的落点，画面顶边停在上游水面网格以内。
+      const dispatchView = 97 - height * 0.8 / pixelsPerMeter;
+      const desired = route.dispatch ? Math.max(0, Math.min(flight.s - 8.5, dispatchView)) : Math.max(0, Math.min(flight.s - 2.6, stationView));
       followDistance += (desired - followDistance) * (1 - Math.exp(-delta * 9.5));
     } else {
       if (followingFlight) {
@@ -135,7 +158,7 @@ export function createPaperwingScene(output: Scene, renderer: WebGLRenderer, ses
       rewindAge += delta;
       followDistance = rewindFrom * (1 - ease(clampProgress(rewindAge / 0.39)));
     }
-    bay.upstream.visible = Boolean(route.horizon) || followDistance > 0;
+    bay.upstream.visible = Boolean(route.horizon || route.dispatch) || followDistance > 0;
   }
 
   function project(point: RoutePoint) {
@@ -146,16 +169,23 @@ export function createPaperwingScene(output: Scene, renderer: WebGLRenderer, ses
     };
   }
 
-  function targetCue(playfieldTop: number) {
+  function targetCue(playfieldTop: number, markerY?: number) {
     const { route, phase, flight } = session;
-    if (!route.horizon || phase === 'map') return undefined;
+    if ((!route.horizon && !route.dispatch) || phase === 'map') return undefined;
     const { station } = route;
     if (project({ x: station.x, s: station.s - station.radius }).y >= playfieldTop) return undefined;
     const dx = station.x - (flight?.x ?? 0);
     const ds = station.s - (flight?.s ?? 0);
     const angle = Math.atan2(dx, ds);
     const bearing = angle > 0.064 ? 1 : angle < -0.064 ? -1 : 0;
-    return { distance: Math.round(Math.hypot(dx, ds)), bearing };
+    if (markerY === undefined) return { distance: Math.round(Math.hypot(dx, ds)), bearing };
+    const origin = project(flight ?? { x: 0, s: 0 });
+    const end = project(station);
+    const t = (markerY - origin.y) / (end.y - origin.y);
+    const screenLeft = pixels.frame.left;
+    const rayX = Math.abs(end.y - origin.y) > 0.001 ? origin.x + t * (end.x - origin.x) : end.x;
+    const x = Math.max(screenLeft + 17, Math.min(screenLeft + pixels.frame.width - 17, rayX));
+    return { distance: Math.round(Math.hypot(dx, ds)), bearing, x };
   }
 
   function updateView() {
@@ -205,12 +235,14 @@ export function createPaperwingScene(output: Scene, renderer: WebGLRenderer, ses
   function updateEffects(delta: number) {
     const { flight, phase } = session;
     if (flight !== lastFlight) {
+      const relaunch = phase === 'flying' && flight && flight.elapsedTicks > 0;
       lastFlight = flight;
       seenBounce = false;
       seenLanding = false;
       water.clearImpacts();
       splash = undefined;
       wake = undefined;
+      if (relaunch) emit(flight, false);
     }
     if (flight?.startedBounce !== undefined && !seenBounce) {
       seenBounce = true;
@@ -259,18 +291,19 @@ export function createPaperwingScene(output: Scene, renderer: WebGLRenderer, ses
     const altitude = flight ? deckHeight + (flight.h - deckHeight) * rise : deckHeight;
     const angle = flight?.angle ?? aim?.angle ?? -0.045;
     const airScale = 1.09 + Math.min(3.8, altitude) * 0.105;
-    const planeScale = flight ? 1.35 + (airScale - 1.35) * rise : 1.35;
+    const model = showPlane(plane);
+    const newCard = phase === 'briefing' ? 0.76 + 0.24 * ease(clampProgress((time - dealtAt) / 0.22)) : 1;
+    const planeScale = (flight ? 1.35 + (airScale - 1.35) * rise : 1.35) * newCard;
     const landed = phase === 'landing' || phase === 'result';
     const squash = phase === 'landing' ? Math.sin(Math.min(1, phaseTime / 0.24) * Math.PI * 2) * 0.22 * (1 - phaseTime / 0.68) : 0;
     const bounceAge = flight?.startedBounce === undefined ? 1 : (flight.tick - flight.startedBounce) / 60;
     const flex = bounceAge < 0.21 ? (1 - bounceAge / 0.21) * 0.23 : 0;
     const recoil = flight && flight.tick < 15 ? Math.sin(flight.tick * 0.55) * (1 - flight.tick / 15) * 0.27 : 0;
     const fade = landed && !outcome?.delivered ? (phase === 'landing' ? 1 - ease(Math.min(1, phaseTime / 0.55)) * 0.88 : 0.12) : 1;
-    for (const id of ['mint', 'leaf'] as const) {
-      const { body, shadow, flex: foldWings } = planes[id];
-      body.visible = id === plane && fade > 0.2;
+    {
+      const { body, shadow, flex: foldWings } = model;
+      body.visible = fade > 0.2;
       shadow.visible = body.visible;
-      if (!body.visible) continue;
       body.position.set(x, Math.max(0.20, altitude), z);
       body.rotation.set(0.018 + flex - recoil * 0.64, -angle, flight && !landed ? Math.sin(time * 8) * 0.048 : -0.021);
       body.scale.set(planeScale * fade * (1 + squash * 0.4), planeScale * (1 - flex), planeScale * fade * (1 - squash - flex * 0.45));
@@ -327,8 +360,9 @@ export function createPaperwingScene(output: Scene, renderer: WebGLRenderer, ses
       updateMarkers();
       if (lastAim !== session.aim) {
         lastAim = session.aim;
-        const prediction = lastAim && !session.route.horizon ? previewFlight(session.plane, session.route, lastAim) : undefined;
-        const alternative = lastAim && session.plane === 'leaf' && previewFlight(session.plane, session.route, lastAim, true);
+        const prediction = lastAim && !session.route.horizon && !session.route.event?.fog
+          ? previewFlight(session.plane, session.route, lastAim, false, session.rangeFactor) : undefined;
+        const alternative = lastAim && session.route.branch && session.plane === 'leaf' && previewFlight(session.plane, session.route, lastAim, true);
         defaultTrail.show(prediction?.points, 0.74);
         const bounceAt = alternative && alternative.bounceAt;
         bounceTrail.show(alternative && bounceAt ? alternative.points.filter(point => point.s > bounceAt.s) : undefined, 0.73);
@@ -336,6 +370,16 @@ export function createPaperwingScene(output: Scene, renderer: WebGLRenderer, ses
         if (prediction) targetDot.position.set(prediction.flight.x, 0.76, -prediction.flight.s);
       }
       updateAircraft();
+      const waterTraffic = session.route.boat ? session.route.event?.boats ?? defaultBoats : [];
+      boats.forEach((boat, index) => {
+        const course = waterTraffic[index];
+        boat.visible = Boolean(course && session.phase !== 'map');
+        if (!boat.visible) return;
+        const tick = (session.flight?.elapsedTicks ?? 0) * (aircraft[session.plane].ability === 111 ? 0.58 : 1);
+        const point = boatPoint(tick, course);
+        boat.position.set(point.x, 0, -point.s);
+        boat.rotation.y = Math.sin(tick / course.period + course.phase) > 0 ? Math.PI : 0;
+      });
       updateEffects(delta);
       dock.update(time);
       water.renderReflection(camera, time);
@@ -346,6 +390,8 @@ export function createPaperwingScene(output: Scene, renderer: WebGLRenderer, ses
       pixels.dispose();
       dock.dispose();
       markerPaper.dispose();
+      for (const boat of boats) boat.geometry.dispose();
+      releasePlane();
     }
   };
 }
